@@ -1,0 +1,6 @@
+*.exe
+*.dll
+*.dll.a
+*_hot_view.h
+xent_hot_view.h
+build/
