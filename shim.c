@@ -3,8 +3,44 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern void       gxFrameTrampoline(uintptr_t rt_handle);
-extern uint32_t   gxEventTrampoline(uintptr_t handle, GxEvent *ev);
+static_assert(sizeof(GxEvent) == 104, "GxEvent size mismatch with Go");
+static_assert(offsetof(GxEvent, change_src) == 8, "GxEvent.change_src");
+static_assert(offsetof(GxEvent, b) == 28, "GxEvent.b");
+static_assert(offsetof(GxEvent, i1) == 32, "GxEvent.i1");
+static_assert(offsetof(GxEvent, d1) == 56, "GxEvent.d1");
+static_assert(offsetof(GxEvent, str) == 72, "GxEvent.str");
+static_assert(offsetof(GxEvent, ranges) == 88, "GxEvent.ranges");
+
+static_assert(sizeof(GxCall) == 216, "GxCall size mismatch with Go");
+static_assert(offsetof(GxCall, u32) == 4, "GxCall.u32");
+static_assert(offsetof(GxCall, i64) == 24, "GxCall.i64");
+static_assert(offsetof(GxCall, f64) == 56, "GxCall.f64");
+static_assert(offsetof(GxCall, f32) == 88, "GxCall.f32");
+static_assert(offsetof(GxCall, ptr) == 136, "GxCall.ptr");
+static_assert(offsetof(GxCall, ret) == 200, "GxCall.ret");
+
+static_assert(XTK_REF_NONE == 0 && XTK_REF_EXISTING == 1 && XTK_REF_LOCAL == 2, "XtkNodeRefKind");
+static_assert(XTK_VALUE_NONE == 0 && XTK_VALUE_BOOL == 1 && XTK_VALUE_I32 == 2, "XtkValueKind");
+static_assert(XTK_VALUE_F32 == 3 && XTK_VALUE_F64 == 4 && XTK_VALUE_ENUM == 5, "XtkValueKind");
+static_assert(XTK_VALUE_COLOR == 6 && XTK_VALUE_STRING == 7 && XTK_VALUE_RESOURCE == 8, "XtkValueKind");
+static_assert(XTK_VALUE_BYTES == 9, "XtkValueKind");
+static_assert(XTK_EVENT_REALIZE == 19, "XTK_EVENT_REALIZE");
+static_assert(XTK_EVENT_CONTINUE == 0 && XTK_EVENT_HANDLED == 1, "XtkEventDisposition");
+static_assert(XTK_EVENT_PREVENT_DEFAULT == 2 && XTK_EVENT_STOP_PROPAGATION == 4, "XtkEventDisposition");
+static_assert(XTK_EVENT_CAUSE_USER == 1, "XTK_EVENT_CAUSE_USER");
+static_assert(XTK_KEY_MOD_NONE == 0 && XTK_KEY_MOD_SHIFT == 1 && XTK_KEY_MOD_CTRL == 2, "XtkKeyMod");
+static_assert(XTK_KEY_MOD_ALT == 4 && XTK_KEY_MOD_META == 8 && XTK_KEY_MOD_REPEAT == 16, "XtkKeyMod");
+static_assert(FLUX_BACKDROP_NONE == 0 && FLUX_BACKDROP_MICA == 1, "FluxBackdropType");
+static_assert(FLUX_BACKDROP_MICA_ALT == 2 && FLUX_BACKDROP_ACRYLIC == 3, "FluxBackdropType");
+static_assert(XTK_MIRROR_MAX == 2u && XTK_LOCAL_INVALID == 0xffffffffu, "XTK limits");
+static_assert(XTK_PROP_GROUPS == 159, "XTK_PROP_GROUPS");
+static_assert(XTK_PROP_STYLE_BG == 203 && XTK_PROP_CONNECTED_COORD == 217, "XTK_PROP_STYLE/MOTION/CONNECTED");
+
+typedef uintptr_t (*GxFrameCb)(uintptr_t rt_handle);
+typedef uintptr_t (*GxEventCb)(uintptr_t handle, GxEvent *ev);
+
+static GxFrameCb  g_frame_cb;
+static GxEventCb  g_event_cb;
 
 static XtkNodeRef ref(int kind, uint64_t value) {
 	if (kind == XTK_REF_EXISTING) return xtk_ref_existing(( XtkCtrl ) value);
@@ -14,16 +50,13 @@ static XtkNodeRef ref(int kind, uint64_t value) {
 
 static XtkValue scalar_val(int kind, int64_t iv, double dv) {
 	XtkValue v = {.kind = ( XtkValueKind ) kind};
-	switch (kind) {
-	case XTK_VALUE_BOOL     : v.u.b = iv != 0; break;
-	case XTK_VALUE_I32      : v.u.i32 = ( int32_t ) iv; break;
-	case XTK_VALUE_F32      : v.u.f32 = ( float ) dv; break;
-	case XTK_VALUE_F64      : v.u.f64 = dv; break;
-	case XTK_VALUE_ENUM     : v.u.u32 = ( uint32_t ) iv; break;
-	case XTK_VALUE_COLOR    : v.u.color.rgba = ( uint32_t ) iv; break;
-	case XTK_VALUE_RESOURCE : v.u.resource = ( XtkResource ) iv; break;
-	default                 : break;
-	}
+	if (kind == XTK_VALUE_BOOL) v.u.b = iv != 0;
+	else if (kind == XTK_VALUE_I32) v.u.i32 = ( int32_t ) iv;
+	else if (kind == XTK_VALUE_F32) v.u.f32 = ( float ) dv;
+	else if (kind == XTK_VALUE_F64) v.u.f64 = dv;
+	else if (kind == XTK_VALUE_ENUM) v.u.u32 = ( uint32_t ) iv;
+	else if (kind == XTK_VALUE_COLOR) v.u.color.rgba = ( uint32_t ) iv;
+	else if (kind == XTK_VALUE_RESOURCE) v.u.resource = ( XtkResource ) iv;
 	return v;
 }
 
@@ -45,172 +78,72 @@ static XtkValue mk_val(int kind, int64_t iv, double dv, char const *ptr, uint32_
 
 static char const *blob_str(char const *blob, int32_t off) { return (!blob || off < 0) ? NULL : blob + off; }
 
-void               gx_use_module(FluxControlModule const *m) { flux_controls_use(m); }
-
-FluxApp           *gx_app_create(uint16_t const *title, int width, int height, int theme, int backdrop) {
-	FluxAppCfg cfg = {
-	  .title    = ( wchar_t const * ) title,
-	  .width    = width,
-	  .height   = height,
-	  .theme    = ( FluxThemeMode ) theme,
-	  .backdrop = ( FluxBackdropType ) backdrop,
-	};
-	return flux_app_create(&cfg);
+static void        frame_cb(void *ctx) {
+	if (g_frame_cb) g_frame_cb(( uintptr_t ) ctx);
 }
-
-XtkHost *gx_app_attachhost(FluxApp *app) { return flux_app_attachhost(app); }
-
-void     gx_app_destroy_all(FluxApp *app, XtkHost *host) {
-	if (host) flux_host_destroy(host);
-	if (app) flux_app_destroy(app);
-}
-
-void        gx_app_setfocus(FluxApp *app, XtkCtrl ctrl) { flux_app_setfocus(app, ctrl); }
-
-static void frame_cb(void *ctx) { gxFrameTrampoline(( uintptr_t ) ctx); }
-
-int         gx_app_run_loop(FluxApp *app, uintptr_t rt_handle) {
-	flux_app_onframe(app, frame_cb, ( void * ) rt_handle);
-	flux_app_redraw(app);
-	int code = flux_app_run(app);
-	flux_app_onframe(app, NULL, NULL);
-	return code;
-}
-
-void        gx_app_redraw_now(FluxApp *app) { flux_app_redraw(app); }
 
 static void redraw_cb(void *ctx) { flux_app_redraw(( FluxApp * ) ctx); }
 
-bool        gx_wake(FluxApp *app) { return app && flux_app_invoke(app, redraw_cb, app); }
-
-XtkScene   *gx_scene_new(XtkHost *host) {
-	XtkScene *s = malloc(sizeof(*s));
-	if (s) *s = xtk_scene_fromhost(host);
-	return s;
-}
-
-void    gx_scene_free(XtkScene *s) { free(s); }
-
-XtkCtrl gx_scene_root(XtkScene const *s) { return xtk_scene_root(s); }
-
-XtkTxn *gx_txn_begin(XtkScene *s) {
-	XtkTxn *txn = malloc(sizeof(*txn));
-	if (txn && xtk_txn_begin(s, txn)) return txn;
-	free(txn);
-	return NULL;
-}
-
-XtkBatchResult *gx_txn_commit(XtkTxn *txn, int32_t *diag3) {
-	XtkBatchDiag    d      = {0};
-	XtkBatchResult *result = xtk_txn_commit(txn, &d);
-	if (diag3) {
-		diag3 [0] = ( int32_t ) d.stage;
-		diag3 [1] = ( int32_t ) d.error;
-		diag3 [2] = ( int32_t ) d.failed_op;
-	}
-	free(txn);
-	return result;
-}
-
-void gx_txn_abort(XtkTxn *txn) {
-	xtk_txn_abort(txn);
-	free(txn);
-}
-
-void       gx_batchresult_destroy(XtkBatchResult *r) { xtk_batchresult_destroy(r); }
-
-XtkCtrl    gx_result_ctrl(XtkBatchResult const *r, uint32_t local) { return r->controls [local].control; }
-
-XtkSubId   gx_result_sub(XtkBatchResult const *r, uint32_t token) { return r->subscriptions [token].id; }
-
-XtkLocalId gx_create(
-  XtkTxn *txn, uint32_t type, int pk, uint64_t pv, int bk, uint64_t bv, uint32_t count, uint32_t const *ids,
-  uint8_t const *kinds, int64_t const *ivals, double const *dvals, char const *blob, uint32_t const *offs,
-  uint32_t const *lens
-) {
-	XtkPropPatch  stack [32];
-	XtkPropPatch *patches = count <= 32u ? stack : calloc(count, sizeof(*patches));
-	if (!patches) return XTK_LOCAL_INVALID;
-	for (uint32_t i = 0; i < count; i++) {
-		char const *ptr = blob ? blob + offs [i] : NULL;
-		patches [i] = (XtkPropPatch) {.id = ids [i], .value = mk_val(kinds [i], ivals [i], dvals [i], ptr, lens [i])};
-	}
-	XtkLocalId id = xtk_txn_create(txn, type, ref(pk, pv), ref(bk, bv), patches, count);
-	if (patches != stack) free(patches);
-	return id;
-}
-
-bool gx_set(
-  XtkTxn *txn, uint64_t ctrl, uint32_t id, int kind, int64_t iv, double dv, char const *ptr, uint32_t len, uint64_t src,
-  uint64_t rev
-) {
-	XtkChangeStamp stamp = {.source = src, .revision = rev};
-	return xtk_txn_set(txn, xtk_ref_existing(ctrl), id, mk_val(kind, iv, dv, ptr, len), stamp);
-}
-
-bool gx_drop(XtkTxn *txn, uint64_t ctrl) { return xtk_txn_drop(txn, xtk_ref_existing(ctrl)); }
-
-bool gx_move(XtkTxn *txn, uint64_t parent, int ck, uint64_t cv, int bk, uint64_t bv) {
-	return xtk_txn_move(txn, xtk_ref_existing(parent), ref(ck, cv), ref(bk, bv));
-}
-
 static void unpack_scalar_payload(GxEvent *out, XtkEventPayload const *p) {
-	switch (p->kind) {
-	case XTK_EVENT_PAYLOAD_BOOL : out->b = p->u.b; break;
-	case XTK_EVENT_PAYLOAD_I32  : out->i1 = p->u.i32; break;
-	case XTK_EVENT_PAYLOAD_F32  : out->f1 = p->u.f32; break;
-	case XTK_EVENT_PAYLOAD_F64  : out->d1 = p->u.f64; break;
-	case XTK_EVENT_PAYLOAD_STRING :
-		out->str     = p->u.string.data;
+	if (p->kind == XTK_EVENT_PAYLOAD_BOOL) out->b = p->u.b ? 1u : 0u;
+	else if (p->kind == XTK_EVENT_PAYLOAD_I32) out->i1 = p->u.i32;
+	else if (p->kind == XTK_EVENT_PAYLOAD_F32) out->f1 = p->u.f32;
+	else if (p->kind == XTK_EVENT_PAYLOAD_F64) out->d1 = p->u.f64;
+	else if (p->kind == XTK_EVENT_PAYLOAD_STRING) {
+		out->str     = ( uintptr_t ) p->u.string.data;
 		out->str_len = p->u.string.len;
-		break;
-	case XTK_EVENT_PAYLOAD_QUERY :
-		out->str     = p->u.query.text;
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_QUERY) {
+		out->str     = ( uintptr_t ) p->u.query.text;
 		out->str_len = p->u.query.len;
 		out->i1      = p->u.query.index;
-		break;
-	case XTK_EVENT_PAYLOAD_RATING :
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_RATING) {
 		out->d1 = p->u.rating.value;
 		out->i1 = p->u.rating.count;
-		break;
-	default : break;
 	}
 }
 
-static void unpack_struct_payload(GxEvent *out, XtkEventPayload const *p) {
-	switch (p->kind) {
-	case XTK_EVENT_PAYLOAD_INDEX_BOOL :
+static void unpack_struct_payload_a(GxEvent *out, XtkEventPayload const *p) {
+	if (p->kind == XTK_EVENT_PAYLOAD_INDEX_BOOL) {
 		out->i1 = p->u.index_bool.index;
-		out->b  = p->u.index_bool.value;
-		break;
-	case XTK_EVENT_PAYLOAD_RANGE :
+		out->b  = p->u.index_bool.value ? 1u : 0u;
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_RANGE) {
 		out->f1 = p->u.range.start;
 		out->f2 = p->u.range.end;
-		break;
-	case XTK_EVENT_PAYLOAD_WINDOW :
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_RANGES) {
+		out->ranges       = ( uintptr_t ) p->u.ranges.data;
+		out->ranges_count = p->u.ranges.count;
+		out->i1           = p->u.ranges.lead;
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_WINDOW) {
 		out->i1 = p->u.window.first;
 		out->i2 = p->u.window.last;
-		out->u1 = p->u.window.lanes;
-		break;
-	case XTK_EVENT_PAYLOAD_SCROLL :
+		out->u1 = ( uint32_t ) p->u.window.lanes;
+	}
+}
+
+static void unpack_struct_payload_b(GxEvent *out, XtkEventPayload const *p) {
+	if (p->kind == XTK_EVENT_PAYLOAD_SCROLL) {
 		out->f1 = p->u.scroll.x;
 		out->f2 = p->u.scroll.y;
 		out->f3 = p->u.scroll.max_x;
 		out->f4 = p->u.scroll.max_y;
-		break;
-	case XTK_EVENT_PAYLOAD_MOVE :
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_MOVE) {
 		out->i1 = p->u.move.from;
 		out->i2 = p->u.move.to;
-		break;
-	case XTK_EVENT_PAYLOAD_KEY :
+	}
+	else if (p->kind == XTK_EVENT_PAYLOAD_KEY) {
 		out->u1 = p->u.key.code;
 		out->u2 = p->u.key.mods;
-		break;
-	default : break;
 	}
 }
 
 static uint32_t event_cb(void *arg, XtkEvent const *event) {
+	if (!g_event_cb) return XTK_EVENT_CONTINUE;
 	GxEvent out = {
 	  .id           = event->id,
 	  .cause        = event->cause,
@@ -219,84 +152,261 @@ static uint32_t event_cb(void *arg, XtkEvent const *event) {
 	  .payload_kind = event->payload.kind,
 	};
 	unpack_scalar_payload(&out, &event->payload);
-	unpack_struct_payload(&out, &event->payload);
-	return gxEventTrampoline(( uintptr_t ) arg, &out);
+	unpack_struct_payload_a(&out, &event->payload);
+	unpack_struct_payload_b(&out, &event->payload);
+	return ( uint32_t ) g_event_cb(( uintptr_t ) arg, &out);
 }
 
-XtkSubRef gx_on(XtkTxn *txn, int kind, uint64_t target, uint32_t event, uintptr_t handle) {
-	uint32_t phases = (event == XTK_EVENT_KEY_DOWN || event == XTK_EVENT_KEY_UP)
-	                  ? (XTK_EVENT_PHASE_MASK_TARGET | XTK_EVENT_PHASE_MASK_BUBBLE)
-	                  : XTK_EVENT_PHASE_MASK_TARGET;
-	return xtk_txn_on(txn, ref(kind, target), event, phases, event_cb, ( void * ) handle);
+static void op_set_callbacks(GxCall *c) {
+	g_frame_cb = ( GxFrameCb ) c->ptr [0];
+	g_event_cb = ( GxEventCb ) c->ptr [1];
 }
 
-bool gx_off(XtkTxn *txn, XtkSubId sub) { return xtk_txn_off(txn, sub); }
+static void op_use_ctrl(GxCall *c) {
+	if (c->u32 [0] == XTK_CTRL_GROUPHEADER) flux_controls_use(&flux_ctrl_groupheader);
+	else if (c->u32 [0] == XTK_CTRL_LISTITEM) flux_controls_use(&flux_ctrl_listitem);
+}
 
-bool gx_setitems(XtkTxn *txn, int kind, uint64_t target, char const *blob, int32_t const *offs, int count) {
-	if (count <= 0) return xtk_txn_setitems(txn, ref(kind, target), NULL, 0);
+static void op_app_create(GxCall *c) {
+	flux_controls_all();
+	FluxAppCfg cfg = {
+	  .title    = ( wchar_t const * ) c->ptr [0],
+	  .width    = ( int ) c->i64 [0],
+	  .height   = ( int ) c->i64 [1],
+	  .theme    = ( FluxThemeMode ) c->i64 [2],
+	  .backdrop = ( FluxBackdropType ) c->i64 [3],
+	};
+	c->ret [0] = ( uintptr_t ) flux_app_create(&cfg);
+}
+
+static void op_app_attach_host(GxCall *c) { c->ret [0] = ( uintptr_t ) flux_app_attachhost(( FluxApp * ) c->ptr [0]); }
+
+static void op_app_destroy_all(GxCall *c) {
+	FluxApp *app  = ( FluxApp * ) c->ptr [0];
+	XtkHost *host = ( XtkHost * ) c->ptr [1];
+	if (host) flux_host_destroy(host);
+	if (app) flux_app_destroy(app);
+}
+
+static void op_app_set_focus(GxCall *c) { flux_app_setfocus(( FluxApp * ) c->ptr [0], ( XtkCtrl ) c->i64 [0]); }
+
+static void op_app_run_loop(GxCall *c) {
+	FluxApp *app = ( FluxApp * ) c->ptr [0];
+	flux_app_onframe(app, frame_cb, ( void * ) c->ptr [1]);
+	flux_app_redraw(app);
+	int code = flux_app_run(app);
+	flux_app_onframe(app, NULL, NULL);
+	c->ret [0] = ( uint64_t ) ( int64_t ) code;
+}
+
+static void op_app_redraw_now(GxCall *c) { flux_app_redraw(( FluxApp * ) c->ptr [0]); }
+
+static void op_wake(GxCall *c) {
+	FluxApp *app = ( FluxApp * ) c->ptr [0];
+	c->ret [0]   = (app && flux_app_invoke(app, redraw_cb, app)) ? 1u : 0u;
+}
+
+static void op_scene_new(GxCall *c) {
+	XtkHost  *host = ( XtkHost * ) c->ptr [0];
+	XtkScene *s    = malloc(sizeof(*s));
+	if (s) *s = xtk_scene_fromhost(host);
+	c->ret [0] = ( uintptr_t ) s;
+}
+
+static void op_scene_free(GxCall *c) { free(( XtkScene * ) c->ptr [0]); }
+
+static void op_scene_root(GxCall *c) { c->ret [0] = ( uint64_t ) xtk_scene_root(( XtkScene const * ) c->ptr [0]); }
+
+static void op_txn_begin(GxCall *c) {
+	XtkTxn *txn = malloc(sizeof(*txn));
+	if (txn && xtk_txn_begin(( XtkScene * ) c->ptr [0], txn)) {
+		c->ret [0] = ( uintptr_t ) txn;
+		return;
+	}
+	free(txn);
+	c->ret [0] = 0u;
+}
+
+static void op_txn_commit(GxCall *c) {
+	XtkTxn         *txn    = ( XtkTxn * ) c->ptr [0];
+	XtkBatchDiag    d      = {0};
+	XtkBatchResult *result = xtk_txn_commit(txn, &d);
+	c->u32 [0]             = ( uint32_t ) d.stage;
+	c->u32 [1]             = ( uint32_t ) d.error;
+	c->u32 [2]             = ( uint32_t ) d.failed_op;
+	free(txn);
+	c->ret [0] = ( uintptr_t ) result;
+}
+
+static void op_txn_abort(GxCall *c) {
+	XtkTxn *txn = ( XtkTxn * ) c->ptr [0];
+	xtk_txn_abort(txn);
+	free(txn);
+}
+
+static void op_result_destroy(GxCall *c) { xtk_batchresult_destroy(( XtkBatchResult * ) c->ptr [0]); }
+
+static void op_result_ctrl(GxCall *c) {
+	XtkBatchResult const *r = ( XtkBatchResult const * ) c->ptr [0];
+	c->ret [0]              = ( uint64_t ) r->controls [c->u32 [0]].control;
+}
+
+static void op_result_sub(GxCall *c) {
+	XtkBatchResult const *r = ( XtkBatchResult const * ) c->ptr [0];
+	c->ret [0]              = ( uint64_t ) r->subscriptions [c->u32 [0]].id;
+}
+
+static void op_create(GxCall *c) {
+	XtkTxn         *txn   = ( XtkTxn * ) c->ptr [0];
+	uint32_t const *ids   = ( uint32_t const * ) c->ptr [1];
+	uint8_t const  *kinds = ( uint8_t const * ) c->ptr [2];
+	int64_t const  *ivals = ( int64_t const * ) c->ptr [3];
+	double const   *dvals = ( double const * ) c->ptr [4];
+	char const     *blob  = ( char const * ) c->ptr [5];
+	uint32_t const *offs  = ( uint32_t const * ) c->ptr [6];
+	uint32_t const *lens  = ( uint32_t const * ) c->ptr [7];
+	uint32_t        count = c->u32 [3];
+	XtkPropPatch    stack [32];
+	XtkPropPatch   *patches = count <= 32u ? stack : calloc(count, sizeof(*patches));
+	if (!patches) {
+		c->ret [0] = XTK_LOCAL_INVALID;
+		return;
+	}
+	for (uint32_t i = 0; i < count; i++) {
+		char const *ptr = blob ? blob + offs [i] : NULL;
+		patches [i] = (XtkPropPatch) {.id = ids [i], .value = mk_val(kinds [i], ivals [i], dvals [i], ptr, lens [i])};
+	}
+	XtkNodeRef pk = ref(( int ) c->u32 [1], ( uint64_t ) c->i64 [0]);
+	XtkNodeRef bk = ref(( int ) c->u32 [2], ( uint64_t ) c->i64 [1]);
+	c->ret [0]    = ( uint64_t ) xtk_txn_create(txn, c->u32 [0], pk, bk, patches, count);
+	if (patches != stack) free(patches);
+}
+
+static void op_set(GxCall *c) {
+	XtkValue       v     = mk_val(( int ) c->u32 [1], c->i64 [1], c->f64 [0], ( char const * ) c->ptr [1], c->u32 [2]);
+	XtkChangeStamp stamp = {.source = ( uint64_t ) c->i64 [2], .revision = ( uint64_t ) c->i64 [3]};
+	c->ret [0] = xtk_txn_set(( XtkTxn * ) c->ptr [0], xtk_ref_existing(( uint64_t ) c->i64 [0]), c->u32 [0], v, stamp);
+}
+
+static void op_drop(GxCall *c) {
+	c->ret [0] = xtk_txn_drop(( XtkTxn * ) c->ptr [0], xtk_ref_existing(( uint64_t ) c->i64 [0]));
+}
+
+static void op_move(GxCall *c) {
+	XtkNodeRef ck = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [1]);
+	XtkNodeRef bk = ref(( int ) c->u32 [1], ( uint64_t ) c->i64 [2]);
+	c->ret [0]    = xtk_txn_move(( XtkTxn * ) c->ptr [0], xtk_ref_existing(( uint64_t ) c->i64 [0]), ck, bk);
+}
+
+static void op_on(GxCall *c) {
+	uint32_t   ev     = c->u32 [1];
+	uint32_t   phases = (ev == XTK_EVENT_KEY_DOWN || ev == XTK_EVENT_KEY_UP)
+	                    ? (XTK_EVENT_PHASE_MASK_TARGET | XTK_EVENT_PHASE_MASK_BUBBLE)
+	                    : XTK_EVENT_PHASE_MASK_TARGET;
+	XtkNodeRef tg     = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	c->ret [0] = ( uint64_t ) xtk_txn_on(( XtkTxn * ) c->ptr [0], tg, ev, phases, event_cb, ( void * ) c->ptr [1]);
+}
+
+static void op_off(GxCall *c) { c->ret [0] = xtk_txn_off(( XtkTxn * ) c->ptr [0], ( XtkSubId ) c->i64 [0]); }
+
+static void op_set_items(GxCall *c) {
+	XtkTxn        *txn   = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef     tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	int            count = ( int ) c->u32 [1];
+	char const    *blob  = ( char const * ) c->ptr [1];
+	int32_t const *offs  = ( int32_t const * ) c->ptr [2];
+	if (count <= 0) {
+		c->ret [0] = xtk_txn_setitems(txn, tg, NULL, 0);
+		return;
+	}
 	char const **ptrs = calloc(( size_t ) count, sizeof(*ptrs));
-	if (!ptrs) return false;
+	if (!ptrs) {
+		c->ret [0] = 0u;
+		return;
+	}
 	for (int i = 0; i < count; i++) ptrs [i] = blob_str(blob, offs [i]);
-	bool ok = xtk_txn_setitems(txn, ref(kind, target), ptrs, count);
+	c->ret [0] = xtk_txn_setitems(txn, tg, ptrs, count);
 	free(ptrs);
-	return ok;
 }
 
-bool gx_settabs(
-  XtkTxn *txn, int kind, uint64_t target, char const *blob, int32_t const *icon_offs, int32_t const *label_offs,
-  int count
-) {
-	if (count <= 0) return xtk_txn_settabs(txn, ref(kind, target), NULL, 0);
+static void op_set_tabs(GxCall *c) {
+	XtkTxn        *txn   = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef     tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	int            count = ( int ) c->u32 [1];
+	char const    *blob  = ( char const * ) c->ptr [1];
+	int32_t const *ioffs = ( int32_t const * ) c->ptr [2];
+	int32_t const *loffs = ( int32_t const * ) c->ptr [3];
+	if (count <= 0) {
+		c->ret [0] = xtk_txn_settabs(txn, tg, NULL, 0);
+		return;
+	}
 	XtkTabDesc *tabs = calloc(( size_t ) count, sizeof(*tabs));
-	if (!tabs) return false;
+	if (!tabs) {
+		c->ret [0] = 0u;
+		return;
+	}
 	for (int i = 0; i < count; i++)
-		tabs [i] = (XtkTabDesc) {.icon = blob_str(blob, icon_offs [i]), .label = blob_str(blob, label_offs [i])};
-	bool ok = xtk_txn_settabs(txn, ref(kind, target), tabs, count);
+		tabs [i] = (XtkTabDesc) {.icon = blob_str(blob, ioffs [i]), .label = blob_str(blob, loffs [i])};
+	c->ret [0] = xtk_txn_settabs(txn, tg, tabs, count);
 	free(tabs);
-	return ok;
 }
 
-bool gx_setselitems(
-  XtkTxn *txn, int kind, uint64_t target, char const *blob, int32_t const *text_offs, int32_t const *icon_offs,
-  uint8_t const *disabled, int count
-) {
-	if (count <= 0) return xtk_txn_setselitems(txn, ref(kind, target), NULL, 0);
+static void op_set_sel_items(GxCall *c) {
+	XtkTxn        *txn   = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef     tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	int            count = ( int ) c->u32 [1];
+	char const    *blob  = ( char const * ) c->ptr [1];
+	int32_t const *toffs = ( int32_t const * ) c->ptr [2];
+	int32_t const *ioffs = ( int32_t const * ) c->ptr [3];
+	uint8_t const *dis   = ( uint8_t const * ) c->ptr [4];
+	if (count <= 0) {
+		c->ret [0] = xtk_txn_setselitems(txn, tg, NULL, 0);
+		return;
+	}
 	XtkSelectorItem *items = calloc(( size_t ) count, sizeof(*items));
-	if (!items) return false;
+	if (!items) {
+		c->ret [0] = 0u;
+		return;
+	}
 	for (int i = 0; i < count; i++) {
 		items [i] = (XtkSelectorItem) {
-		  .text     = blob_str(blob, text_offs [i]),
-		  .icon     = blob_str(blob, icon_offs [i]),
-		  .disabled = disabled [i] != 0,
+		  .text     = blob_str(blob, toffs [i]),
+		  .icon     = blob_str(blob, ioffs [i]),
+		  .disabled = dis [i] != 0,
 		};
 	}
-	bool ok = xtk_txn_setselitems(txn, ref(kind, target), items, count);
+	c->ret [0] = xtk_txn_setselitems(txn, tg, items, count);
 	free(items);
-	return ok;
 }
 
-bool gx_setnav(
-  XtkTxn *txn, int kind, uint64_t target, uint32_t const *kinds, char const *blob, int32_t const *icon_offs,
-  int32_t const *label_offs, int count, int titlebar, int32_t title_off
-) {
+static void op_set_nav(GxCall *c) {
+	XtkTxn         *txn   = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef      tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	uint32_t const *kinds = ( uint32_t const * ) c->ptr [1];
+	char const     *blob  = ( char const * ) c->ptr [2];
+	int32_t const  *ioffs = ( int32_t const * ) c->ptr [3];
+	int32_t const  *loffs = ( int32_t const * ) c->ptr [4];
+	int             count = ( int ) c->u32 [1];
 	XtkNavItemDesc *items = count > 0 ? calloc(( size_t ) count, sizeof(*items)) : NULL;
-	if (count > 0 && !items) return false;
+	if (count > 0 && !items) {
+		c->ret [0] = 0u;
+		return;
+	}
 	for (int i = 0; i < count; i++) {
 		items [i] = (XtkNavItemDesc) {
 		  .kind  = ( XtkNavKind ) kinds [i],
-		  .icon  = blob_str(blob, icon_offs [i]),
-		  .label = blob_str(blob, label_offs [i]),
+		  .icon  = blob_str(blob, ioffs [i]),
+		  .label = blob_str(blob, loffs [i]),
 		};
 	}
 	XtkNavDesc desc = {
 	  .items            = items,
 	  .nitem            = count,
-	  .window_title_bar = ( uint8_t ) titlebar,
-	  .app_title        = blob_str(blob, title_off),
+	  .window_title_bar = ( uint8_t ) c->u32 [2],
+	  .app_title        = blob_str(blob, ( int32_t ) c->u32 [3]),
 	};
-	bool ok = xtk_txn_setnav(txn, ref(kind, target), &desc);
+	c->ret [0] = xtk_txn_setnav(txn, tg, &desc);
 	free(items);
-	return ok;
 }
 
 static bool tree_fill_flat(
@@ -334,102 +444,376 @@ static XtkTreeNodeDesc *tree_build_kids(int owner, int count, XtkTreeNodeDesc *d
 	return kids;
 }
 
-bool gx_settree(
-  XtkTxn *txn, int kind, uint64_t target, int count, char const *blob, int32_t const *text_offs,
-  int32_t const *icon_offs, uint8_t const *flags, int32_t const *depths
-) {
-	if (count <= 0) {
-		XtkTreeDesc empty = {0};
-		return xtk_txn_settree(txn, ref(kind, target), &empty);
-	}
-	size_t           n      = ( size_t ) count;
-	XtkTreeNodeDesc *desc   = calloc(n, sizeof(*desc));
-	int             *parent = calloc(n, sizeof(*parent));
-	void           **owned  = calloc(n + 1u, sizeof(*owned));
-	if (!desc || !parent || !owned || !tree_fill_flat(count, blob, text_offs, icon_offs, flags, depths, desc, parent)) {
-		free(desc);
-		free(parent);
-		free(owned);
-		return false;
-	}
-	int              nowned = 0;
-	XtkTreeNodeDesc *roots  = NULL;
-	int              nroot  = 0;
+static bool
+tree_assemble(int count, XtkTreeNodeDesc *desc, int const *parent, void **owned, int *nowned, XtkTreeDesc *t) {
+	int n = 0;
 	for (int i = count - 1; i >= -1; i--) {
 		int              nkids = 0;
 		XtkTreeNodeDesc *kids  = tree_build_kids(i, count, desc, parent, &nkids);
-		if (kids) owned [nowned++] = kids;
+		if (kids) owned [n++] = kids;
 		if (i >= 0) {
 			desc [i].children    = kids;
 			desc [i].child_count = nkids;
 		}
 		else {
-			roots = kids;
-			nroot = nkids;
+			t->roots = kids;
+			t->nroot = nkids;
 		}
 	}
-	XtkTreeDesc tree = {.roots = roots, .nroot = nroot};
-	bool        ok   = xtk_txn_settree(txn, ref(kind, target), &tree);
+	*nowned = n;
+	return true;
+}
+
+static void op_set_tree(GxCall *c) {
+	XtkTxn    *txn   = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	int        count = ( int ) c->u32 [1];
+	if (count <= 0) {
+		XtkTreeDesc empty = {0};
+		c->ret [0]        = xtk_txn_settree(txn, tg, &empty);
+		return;
+	}
+	size_t           n      = ( size_t ) count;
+	XtkTreeNodeDesc *desc   = calloc(n, sizeof(*desc));
+	int             *parent = calloc(n, sizeof(*parent));
+	void           **owned  = calloc(n + 1u, sizeof(*owned));
+	bool             filled = desc
+	                       && parent
+	                       && owned
+	                       && tree_fill_flat(
+							 count, ( char const * ) c->ptr [1], ( int32_t const * ) c->ptr [2], ( int32_t const * ) c->ptr [3],
+							 ( uint8_t const * ) c->ptr [4], ( int32_t const * ) c->ptr [5], desc, parent
+						   );
+	int              nowned = 0;
+	XtkTreeDesc      tree   = {0};
+	bool ok = filled && tree_assemble(count, desc, parent, owned, &nowned, &tree) && xtk_txn_settree(txn, tg, &tree);
 	for (int k = 0; k < nowned; k++) free(owned [k]);
 	free(desc);
 	free(parent);
 	free(owned);
-	return ok;
+	c->ret [0] = ok ? 1u : 0u;
 }
 
-uint64_t gx_image_respath(char const *path) { return flux_image_respath(path); }
+static void op_image_respath(GxCall *c) { c->ret [0] = flux_image_respath(( char const * ) c->ptr [0]); }
 
-bool     gx_animations_enabled(void) { return flux_animations_enabled(); }
+static void op_animations_enabled(GxCall *c) { c->ret [0] = flux_animations_enabled() ? 1u : 0u; }
 
-void     gx_set_animations(int mode) { flux_set_animations_override(mode); }
+static void op_set_animations(GxCall *c) { flux_anim_override(( int ) c->i64 [0]); }
 
-bool     gx_system_dark(void) { return flux_theme_systemdark(); }
+static void op_system_dark(GxCall *c) { c->ret [0] = flux_theme_systemdark() ? 1u : 0u; }
 
-bool     gx_set_backdrop(FluxApp *app, int backdrop) {
-	if (!app) return false;
-	flux_window_setbackdrop(flux_app_window(app), backdrop);
-	return true;
+static void op_set_backdrop(GxCall *c) {
+	FluxApp *app = ( FluxApp * ) c->ptr [0];
+	if (!app) {
+		c->ret [0] = 0u;
+		return;
+	}
+	flux_window_setbackdrop(flux_app_window(app), ( int ) c->i64 [0]);
+	c->ret [0] = 1u;
 }
 
-int gx_nav_transition(int prev, int next, int mode) {
-	return ( int ) xtk_nav_recommended_transition(prev, next, ( XtkNavPaneMode ) mode);
+static void op_nav_transition(GxCall *c) {
+	c->ret [0] = ( uint64_t ) ( int64_t ) xtk_nav_transition(
+	  ( int ) c->i64 [0], ( int ) c->i64 [1], ( XtkNavPaneMode ) c->i64 [2]
+	);
 }
 
-uint32_t gx_catalog_mirrors(uint32_t type, uint32_t event, uint32_t *out) {
-	return xtk_catalog_mirrors(( XtkCtrlType ) type, ( XtkEventId ) event, out);
+static void op_catalog_mirrors(GxCall *c) {
+	c->ret [0] = xtk_catalog_mirrors(( XtkCtrlType ) c->u32 [0], ( XtkEventId ) c->u32 [1], ( uint32_t * ) c->ptr [0]);
 }
 
-bool        gx_catalog_tabstop(uint32_t type) { return xtk_catalog_tabstop(( XtkCtrlId ) type); }
+static void op_catalog_tabstop(GxCall *c) { c->ret [0] = xtk_catalog_tabstop(( XtkCtrlId ) c->u32 [0]) ? 1u : 0u; }
 
-XtkChannel *gx_channel_create(XtkScene *s) { return s ? xtk_channel_create(*s) : NULL; }
+static void op_channel_create(GxCall *c) {
+	XtkScene *s = ( XtkScene * ) c->ptr [0];
+	c->ret [0]  = s ? ( uintptr_t ) xtk_channel_create(*s) : 0u;
+}
 
-void        gx_channel_destroy(XtkChannel *ch) {
+static void op_channel_destroy(GxCall *c) {
+	XtkChannel *ch = ( XtkChannel * ) c->ptr [0];
 	if (ch) xtk_channel_destroy(ch);
 }
 
-uint32_t gx_channel_pending(XtkChannel const *ch) { return ch ? xtk_channel_pending(ch) : 0u; }
+static void op_channel_pending(GxCall *c) {
+	XtkChannel const *ch = ( XtkChannel const * ) c->ptr [0];
+	c->ret [0]           = ch ? xtk_channel_pending(ch) : 0u;
+}
 
-void     gx_channel_clear(XtkChannel *ch) {
+static void op_channel_clear(GxCall *c) {
+	XtkChannel *ch = ( XtkChannel * ) c->ptr [0];
 	if (ch) xtk_channel_clear(ch);
 }
 
-bool gx_channel_set(
-  XtkChannel *ch, uint64_t target, uint32_t id, int kind, int64_t iv, double dv, char const *ptr, uint32_t len
-) {
-	return xtk_channel_set(ch, target, id, mk_val(kind, iv, dv, ptr, len), (XtkChangeStamp) {0});
+static void op_channel_set(GxCall *c) {
+	XtkValue v = mk_val(( int ) c->u32 [1], c->i64 [1], c->f64 [0], ( char const * ) c->ptr [1], c->u32 [2]);
+	c->ret [0]
+	  = xtk_channel_set(( XtkChannel * ) c->ptr [0], ( uint64_t ) c->i64 [0], c->u32 [0], v, (XtkChangeStamp) {0});
 }
 
-bool gx_channel_commit(XtkChannel *ch, int32_t *diag3) {
+static void op_channel_commit(GxCall *c) {
 	XtkBatchDiag d  = {0};
-	bool         ok = xtk_channel_commit(ch, &d);
-	if (diag3) {
-		diag3 [0] = ( int32_t ) d.stage;
-		diag3 [1] = ( int32_t ) d.error;
-		diag3 [2] = ( int32_t ) d.failed_op;
-	}
-	return ok;
+	bool         ok = xtk_channel_commit(( XtkChannel * ) c->ptr [0], &d);
+	c->u32 [0]      = ( uint32_t ) d.stage;
+	c->u32 [1]      = ( uint32_t ) d.error;
+	c->u32 [2]      = ( uint32_t ) d.failed_op;
+	c->ret [0]      = ok ? 1u : 0u;
 }
 
+static XentColor dl_col(uint32_t rgba) {
+	return xent_color_rgba(
+	  ( uint8_t ) ((rgba >> 24) & 0xffu), ( uint8_t ) ((rgba >> 16) & 0xffu), ( uint8_t ) ((rgba >> 8) & 0xffu),
+	  ( uint8_t ) (rgba & 0xffu)
+	);
+}
+
+static XentRect dl_rect(GxCall const *c) { return (XentRect) {c->f32 [0], c->f32 [1], c->f32 [2], c->f32 [3]}; }
+
+static void     op_dl_begin(GxCall *c) { c->ret [0] = ( uintptr_t ) xent_dl_begin(); }
+
+static void     op_dl_abort(GxCall *c) { xent_dl_abort(( XentDlBuilder * ) c->ptr [0]); }
+
+static void     op_dl_fill_rect(GxCall *c) {
+	xent_dl_fillrect(( XentDlBuilder * ) c->ptr [0], dl_rect(c), dl_col(c->u32 [0]));
+}
+
+static void op_dl_stroke_rect(GxCall *c) {
+	xent_dl_strokerect(( XentDlBuilder * ) c->ptr [0], dl_rect(c), dl_col(c->u32 [0]), c->f32 [4]);
+}
+
+static void op_dl_fill_rrect(GxCall *c) {
+	xent_dl_fillrrectxy(( XentDlBuilder * ) c->ptr [0], dl_rect(c), c->f32 [4], c->f32 [5], dl_col(c->u32 [0]));
+}
+
+static void op_dl_stroke_rrect(GxCall *c) {
+	xent_dl_strokerrectxy(
+	  ( XentDlBuilder * ) c->ptr [0], dl_rect(c), c->f32 [4], c->f32 [5], dl_col(c->u32 [0]), c->f32 [6]
+	);
+}
+
+static void op_dl_fill_rect_grad(GxCall *c) {
+	XentLinearGrad g = {
+	  c->f32 [4],
+	  c->f32 [5],
+	  c->f32 [6],
+	  c->f32 [7],
+	  c->f32 [8],
+	  c->f32 [9],
+	  dl_col(c->u32 [0]),
+	  dl_col(c->u32 [1]),
+	};
+	xent_dl_fillrectgrad(( XentDlBuilder * ) c->ptr [0], dl_rect(c), &g);
+}
+
+static void op_dl_fill_ellipse(GxCall *c) {
+	xent_dl_fillellipse(( XentDlBuilder * ) c->ptr [0], dl_rect(c), dl_col(c->u32 [0]));
+}
+
+static void op_dl_stroke_ellipse(GxCall *c) {
+	xent_dl_strokeellipse(
+	  ( XentDlBuilder * ) c->ptr [0], dl_rect(c), dl_col(c->u32 [0]), c->f32 [4], ( XentStrokeCap ) c->i64 [0]
+	);
+}
+
+static void op_dl_stroke_line(GxCall *c) {
+	xent_dl_strokeline(
+	  ( XentDlBuilder * ) c->ptr [0], c->f32 [0], c->f32 [1], c->f32 [2], c->f32 [3], dl_col(c->u32 [0]), c->f32 [4],
+	  ( XentStrokeCap ) c->i64 [0]
+	);
+}
+
+static void op_dl_path_begin(GxCall *c) { c->ret [0] = xent_dl_pathbegin(( XentDlBuilder * ) c->ptr [0]); }
+
+static void op_dl_path_move(GxCall *c) { xent_dl_pathmove(( XentDlBuilder * ) c->ptr [0], c->f32 [0], c->f32 [1]); }
+
+static void op_dl_path_line(GxCall *c) { xent_dl_pathline(( XentDlBuilder * ) c->ptr [0], c->f32 [0], c->f32 [1]); }
+
+static void op_dl_path_quad(GxCall *c) {
+	xent_dl_pathquad(( XentDlBuilder * ) c->ptr [0], c->f32 [0], c->f32 [1], c->f32 [2], c->f32 [3]);
+}
+
+static void op_dl_path_cubic(GxCall *c) {
+	xent_dl_pathcubic(
+	  ( XentDlBuilder * ) c->ptr [0], c->f32 [0], c->f32 [1], c->f32 [2], c->f32 [3], c->f32 [4], c->f32 [5]
+	);
+}
+
+static void op_dl_path_arc(GxCall *c) {
+	xent_dl_patharc(
+	  ( XentDlBuilder * ) c->ptr [0], c->f32 [0], c->f32 [1], c->f32 [2], c->u32 [0] != 0, c->u32 [1] != 0, c->f32 [3],
+	  c->f32 [4]
+	);
+}
+
+static void op_dl_path_close(GxCall *c) { xent_dl_pathclose(( XentDlBuilder * ) c->ptr [0]); }
+
+static void op_dl_fill_path(GxCall *c) {
+	xent_dl_fillpath(( XentDlBuilder * ) c->ptr [0], c->u32 [0], ( XentFillRule ) c->i64 [0], dl_col(c->u32 [1]));
+}
+
+static void op_dl_fill_path_grad(GxCall *c) {
+	XentLinearGrad g = {
+	  c->f32 [0],
+	  c->f32 [1],
+	  c->f32 [2],
+	  c->f32 [3],
+	  c->f32 [4],
+	  c->f32 [5],
+	  dl_col(c->u32 [1]),
+	  dl_col(c->u32 [2]),
+	};
+	xent_dl_fillpathgrad(( XentDlBuilder * ) c->ptr [0], c->u32 [0], ( XentFillRule ) c->i64 [0], &g);
+}
+
+static void op_dl_stroke_path(GxCall *c) {
+	XentStrokeStyle st = {
+	  c->f32 [0],
+	  c->f32 [1],
+	  c->f32 [2],
+	  ( XentStrokeCap ) c->i64 [0],
+	  ( XentStrokeCap ) c->i64 [1],
+	  ( XentStrokeCap ) c->i64 [2],
+	  ( XentStrokeJoin ) c->i64 [3],
+	  ( float const * ) c->ptr [1],
+	  c->u32 [1],
+	};
+	xent_dl_strokepath(( XentDlBuilder * ) c->ptr [0], c->u32 [0], &st, dl_col(c->u32 [2]));
+}
+
+static void op_dl_stroke_path_grad(GxCall *c) {
+	XentStrokeStyle st = {
+	  c->f32 [0],
+	  c->f32 [1],
+	  c->f32 [2],
+	  ( XentStrokeCap ) c->i64 [0],
+	  ( XentStrokeCap ) c->i64 [1],
+	  ( XentStrokeCap ) c->i64 [2],
+	  ( XentStrokeJoin ) c->i64 [3],
+	  ( float const * ) c->ptr [1],
+	  c->u32 [1],
+	};
+	XentLinearGrad g = {
+	  c->f32 [3],
+	  c->f32 [4],
+	  c->f32 [5],
+	  c->f32 [6],
+	  c->f32 [7],
+	  c->f32 [8],
+	  dl_col(c->u32 [2]),
+	  dl_col(c->u32 [3]),
+	};
+	xent_dl_strokepathgrad(( XentDlBuilder * ) c->ptr [0], c->u32 [0], &st, &g);
+}
+
+static void op_dl_push_clip(GxCall *c) { xent_dl_pushcliprect(( XentDlBuilder * ) c->ptr [0], dl_rect(c)); }
+
+static void op_dl_pop_clip(GxCall *c) { xent_dl_popclip(( XentDlBuilder * ) c->ptr [0]); }
+
+static void op_dl_push_opacity(GxCall *c) { xent_dl_pushopacity(( XentDlBuilder * ) c->ptr [0], c->f32 [0]); }
+
+static void op_dl_pop_opacity(GxCall *c) { xent_dl_popopacity(( XentDlBuilder * ) c->ptr [0]); }
+
+static void op_dl_finish(GxCall *c) {
+	c->ret [0] = 0u;
+	c->ret [1] = 0u;
+	XentDl *dl = xent_dl_end(( XentDlBuilder * ) c->ptr [0]);
+	if (!dl) return;
+	size_t need = xent_dl_encode(dl, NULL, 0u);
+	if (!need) {
+		xent_dl_free(dl);
+		return;
+	}
+	c->ret [0] = ( uintptr_t ) dl;
+	c->ret [1] = ( uint64_t ) need;
+}
+
+static void op_dl_copy_free(GxCall *c) {
+	XentDl  *dl  = ( XentDl * ) ( uintptr_t ) c->i64 [0];
+	uint8_t *dst = ( uint8_t * ) c->ptr [0];
+	if (dl && dst && c->u32 [0]) xent_dl_encode(dl, dst, c->u32 [0]);
+	if (dl) xent_dl_free(dl);
+}
+
+typedef void        (*GxOpFn)(GxCall *c);
+
+static GxOpFn const g_ops [] = {
+  [GX_OP_SET_CALLBACKS]       = op_set_callbacks,
+  [GX_OP_USE_CTRL]            = op_use_ctrl,
+  [GX_OP_APP_CREATE]          = op_app_create,
+  [GX_OP_APP_ATTACH_HOST]     = op_app_attach_host,
+  [GX_OP_APP_DESTROY_ALL]     = op_app_destroy_all,
+  [GX_OP_APP_SET_FOCUS]       = op_app_set_focus,
+  [GX_OP_APP_RUN_LOOP]        = op_app_run_loop,
+  [GX_OP_APP_REDRAW_NOW]      = op_app_redraw_now,
+  [GX_OP_WAKE]                = op_wake,
+  [GX_OP_SCENE_NEW]           = op_scene_new,
+  [GX_OP_SCENE_FREE]          = op_scene_free,
+  [GX_OP_SCENE_ROOT]          = op_scene_root,
+  [GX_OP_TXN_BEGIN]           = op_txn_begin,
+  [GX_OP_TXN_COMMIT]          = op_txn_commit,
+  [GX_OP_TXN_ABORT]           = op_txn_abort,
+  [GX_OP_RESULT_DESTROY]      = op_result_destroy,
+  [GX_OP_RESULT_CTRL]         = op_result_ctrl,
+  [GX_OP_RESULT_SUB]          = op_result_sub,
+  [GX_OP_CREATE]              = op_create,
+  [GX_OP_SET]                 = op_set,
+  [GX_OP_DROP]                = op_drop,
+  [GX_OP_MOVE]                = op_move,
+  [GX_OP_ON]                  = op_on,
+  [GX_OP_OFF]                 = op_off,
+  [GX_OP_SET_ITEMS]           = op_set_items,
+  [GX_OP_SET_TABS]            = op_set_tabs,
+  [GX_OP_SET_SEL_ITEMS]       = op_set_sel_items,
+  [GX_OP_SET_NAV]             = op_set_nav,
+  [GX_OP_SET_TREE]            = op_set_tree,
+  [GX_OP_IMAGE_RESPATH]       = op_image_respath,
+  [GX_OP_ANIMATIONS_ENABLED]  = op_animations_enabled,
+  [GX_OP_SET_ANIMATIONS]      = op_set_animations,
+  [GX_OP_SYSTEM_DARK]         = op_system_dark,
+  [GX_OP_SET_BACKDROP]        = op_set_backdrop,
+  [GX_OP_NAV_TRANSITION]      = op_nav_transition,
+  [GX_OP_CATALOG_MIRRORS]     = op_catalog_mirrors,
+  [GX_OP_CATALOG_TABSTOP]     = op_catalog_tabstop,
+  [GX_OP_CHANNEL_CREATE]      = op_channel_create,
+  [GX_OP_CHANNEL_DESTROY]     = op_channel_destroy,
+  [GX_OP_CHANNEL_PENDING]     = op_channel_pending,
+  [GX_OP_CHANNEL_CLEAR]       = op_channel_clear,
+  [GX_OP_CHANNEL_SET]         = op_channel_set,
+  [GX_OP_CHANNEL_COMMIT]      = op_channel_commit,
+  [GX_OP_DL_BEGIN]            = op_dl_begin,
+  [GX_OP_DL_ABORT]            = op_dl_abort,
+  [GX_OP_DL_FILL_RECT]        = op_dl_fill_rect,
+  [GX_OP_DL_STROKE_RECT]      = op_dl_stroke_rect,
+  [GX_OP_DL_FILL_RRECT]       = op_dl_fill_rrect,
+  [GX_OP_DL_STROKE_RRECT]     = op_dl_stroke_rrect,
+  [GX_OP_DL_FILL_RECT_GRAD]   = op_dl_fill_rect_grad,
+  [GX_OP_DL_FILL_ELLIPSE]     = op_dl_fill_ellipse,
+  [GX_OP_DL_STROKE_ELLIPSE]   = op_dl_stroke_ellipse,
+  [GX_OP_DL_STROKE_LINE]      = op_dl_stroke_line,
+  [GX_OP_DL_PATH_BEGIN]       = op_dl_path_begin,
+  [GX_OP_DL_PATH_MOVE]        = op_dl_path_move,
+  [GX_OP_DL_PATH_LINE]        = op_dl_path_line,
+  [GX_OP_DL_PATH_QUAD]        = op_dl_path_quad,
+  [GX_OP_DL_PATH_CUBIC]       = op_dl_path_cubic,
+  [GX_OP_DL_PATH_ARC]         = op_dl_path_arc,
+  [GX_OP_DL_PATH_CLOSE]       = op_dl_path_close,
+  [GX_OP_DL_FILL_PATH]        = op_dl_fill_path,
+  [GX_OP_DL_FILL_PATH_GRAD]   = op_dl_fill_path_grad,
+  [GX_OP_DL_STROKE_PATH]      = op_dl_stroke_path,
+  [GX_OP_DL_STROKE_PATH_GRAD] = op_dl_stroke_path_grad,
+  [GX_OP_DL_PUSH_CLIP]        = op_dl_push_clip,
+  [GX_OP_DL_POP_CLIP]         = op_dl_pop_clip,
+  [GX_OP_DL_PUSH_OPACITY]     = op_dl_push_opacity,
+  [GX_OP_DL_POP_OPACITY]      = op_dl_pop_opacity,
+  [GX_OP_DL_FINISH]           = op_dl_finish,
+  [GX_OP_DL_COPY_FREE]        = op_dl_copy_free,
+};
+
+void gx_call(GxCall *c) {
+	if (!c || c->op >= ( uint32_t ) (sizeof(g_ops) / sizeof(g_ops [0]))) return;
+	if (g_ops [c->op]) g_ops [c->op](c);
+}
+
+#ifdef XENT_GO_HOT
 void gx_buf_replace(void **dst, size_t *dst_len, void const *src, size_t src_len) {
 	free(*dst);
 	*dst     = NULL;
@@ -448,7 +832,6 @@ void gx_buf_free(void **dst, size_t *dst_len) {
 	*dst_len = 0;
 }
 
-#ifdef XENT_GO_HOT
 extern void gxGoHotDrain(void);
 extern void gxGoHotExport(GxHotHost *h);
 extern bool gxGoHotPreflight(void const *model_data, size_t model_len);
@@ -514,8 +897,15 @@ int gx_hot_run(
   uint16_t const *title, int width, int height, int theme, int backdrop, uint16_t const *module, uint16_t const *build,
   uint16_t const *watch, uint16_t const *build_dir
 ) {
-	FluxApp *flux = gx_app_create(title, width, height, theme, backdrop);
+	FluxApp *flux = flux_app_create(&(FluxAppCfg) {
+	  .title    = ( wchar_t const * ) title,
+	  .width    = width,
+	  .height   = height,
+	  .theme    = ( FluxThemeMode ) theme,
+	  .backdrop = ( FluxBackdropType ) backdrop,
+	});
 	if (!flux) return 1;
+	flux_controls_all();
 	XtkHost *xhost = flux_app_attachhost(flux);
 	if (!xhost) {
 		flux_app_destroy(flux);
@@ -533,7 +923,8 @@ int gx_hot_run(
 	FluxHotHooks   hooks  = {.swap = hot_swap, .ctx = &runner};
 	FluxHotLoader *loader = flux_hot_loader_open(flux, &cfg, &hooks);
 	if (!loader) {
-		gx_app_destroy_all(flux, xhost);
+		if (xhost) flux_host_destroy(xhost);
+		flux_app_destroy(flux);
 		return 1;
 	}
 	runner.host.running = true;
@@ -546,7 +937,8 @@ int gx_hot_run(
 	gx_buf_free(&runner.host.model_data, &runner.host.model_len);
 	gx_buf_free(&runner.host.tree_data, &runner.host.tree_len);
 	flux_hot_loader_close(loader);
-	gx_app_destroy_all(flux, xhost);
+	flux_host_destroy(xhost);
+	flux_app_destroy(flux);
 	return code;
 }
 

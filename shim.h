@@ -1,6 +1,7 @@
 #ifndef XENT_GO_SHIM_H
 #define XENT_GO_SHIM_H
 
+#include <xent/xent_display.h>
 #include <fluxent/flux_app.h>
 #include <fluxent/flux_controls.h>
 #include <fluxent/flux_host.h>
@@ -19,24 +20,123 @@
 #include <stdint.h>
 
 typedef struct GxEvent {
-	uint32_t    id;
-	uint32_t    cause;
-	uint64_t    change_src;
-	uint64_t    change_rev;
-	uint32_t    payload_kind;
-	bool        b;
-	int32_t     i1;
-	int32_t     i2;
-	float       f1;
-	float       f2;
-	float       f3;
-	float       f4;
-	double      d1;
-	uint32_t    u1;
-	uint32_t    u2;
-	char const *str;
-	uint32_t    str_len;
+	uint32_t  id;
+	uint32_t  cause;
+	uint64_t  change_src;
+	uint64_t  change_rev;
+	uint32_t  payload_kind;
+	uint8_t   b;
+	uint8_t   pad0 [3];
+	int32_t   i1;
+	int32_t   i2;
+	float     f1;
+	float     f2;
+	float     f3;
+	float     f4;
+	double    d1;
+	uint32_t  u1;
+	uint32_t  u2;
+	uintptr_t str;
+	uint32_t  str_len;
+	uint32_t  pad1;
+	uintptr_t ranges;
+	uint32_t  ranges_count;
+	uint32_t  pad2;
 } GxEvent;
+
+typedef enum GxOp
+{
+	GX_OP_SET_CALLBACKS = 1,
+	GX_OP_USE_CTRL,
+	GX_OP_APP_CREATE,
+	GX_OP_APP_ATTACH_HOST,
+	GX_OP_APP_DESTROY_ALL,
+	GX_OP_APP_SET_FOCUS,
+	GX_OP_APP_RUN_LOOP,
+	GX_OP_APP_REDRAW_NOW,
+	GX_OP_WAKE,
+
+	GX_OP_SCENE_NEW,
+	GX_OP_SCENE_FREE,
+	GX_OP_SCENE_ROOT,
+
+	GX_OP_TXN_BEGIN,
+	GX_OP_TXN_COMMIT,
+	GX_OP_TXN_ABORT,
+	GX_OP_RESULT_DESTROY,
+	GX_OP_RESULT_CTRL,
+	GX_OP_RESULT_SUB,
+
+	GX_OP_CREATE,
+	GX_OP_SET,
+	GX_OP_DROP,
+	GX_OP_MOVE,
+	GX_OP_ON,
+	GX_OP_OFF,
+
+	GX_OP_SET_ITEMS,
+	GX_OP_SET_TABS,
+	GX_OP_SET_SEL_ITEMS,
+	GX_OP_SET_NAV,
+	GX_OP_SET_TREE,
+
+	GX_OP_IMAGE_RESPATH,
+	GX_OP_ANIMATIONS_ENABLED,
+	GX_OP_SET_ANIMATIONS,
+	GX_OP_SYSTEM_DARK,
+	GX_OP_SET_BACKDROP,
+	GX_OP_NAV_TRANSITION,
+	GX_OP_CATALOG_MIRRORS,
+	GX_OP_CATALOG_TABSTOP,
+
+	GX_OP_CHANNEL_CREATE,
+	GX_OP_CHANNEL_DESTROY,
+	GX_OP_CHANNEL_PENDING,
+	GX_OP_CHANNEL_CLEAR,
+	GX_OP_CHANNEL_SET,
+	GX_OP_CHANNEL_COMMIT,
+
+	GX_OP_DL_BEGIN,
+	GX_OP_DL_ABORT,
+	GX_OP_DL_FILL_RECT,
+	GX_OP_DL_STROKE_RECT,
+	GX_OP_DL_FILL_RRECT,
+	GX_OP_DL_STROKE_RRECT,
+	GX_OP_DL_FILL_RECT_GRAD,
+	GX_OP_DL_FILL_ELLIPSE,
+	GX_OP_DL_STROKE_ELLIPSE,
+	GX_OP_DL_STROKE_LINE,
+	GX_OP_DL_PATH_BEGIN,
+	GX_OP_DL_PATH_MOVE,
+	GX_OP_DL_PATH_LINE,
+	GX_OP_DL_PATH_QUAD,
+	GX_OP_DL_PATH_CUBIC,
+	GX_OP_DL_PATH_ARC,
+	GX_OP_DL_PATH_CLOSE,
+	GX_OP_DL_FILL_PATH,
+	GX_OP_DL_FILL_PATH_GRAD,
+	GX_OP_DL_STROKE_PATH,
+	GX_OP_DL_STROKE_PATH_GRAD,
+	GX_OP_DL_PUSH_CLIP,
+	GX_OP_DL_POP_CLIP,
+	GX_OP_DL_PUSH_OPACITY,
+	GX_OP_DL_POP_OPACITY,
+	GX_OP_DL_FINISH,
+	GX_OP_DL_COPY_FREE,
+} GxOp;
+
+typedef struct GxCall {
+	uint32_t  op;
+	uint32_t  u32 [4];
+	uint32_t  pad0;
+	int64_t   i64 [4];
+	double    f64 [4];
+	float     f32 [12];
+	uintptr_t ptr [8];
+	uint64_t  ret [2];
+} GxCall;
+
+void gx_call(GxCall *c);
 
 typedef struct GxHotHost {
 	FluxApp *flux;
@@ -59,80 +159,9 @@ typedef struct GxHotMod {
 	void     (*frame)(void);
 } GxHotMod;
 
-void            gx_use_module(FluxControlModule const *m);
-FluxApp        *gx_app_create(uint16_t const *title, int width, int height, int theme, int backdrop);
-XtkHost        *gx_app_attachhost(FluxApp *app);
-void            gx_app_destroy_all(FluxApp *app, XtkHost *host);
-void            gx_app_setfocus(FluxApp *app, XtkCtrl ctrl);
-int             gx_app_run_loop(FluxApp *app, uintptr_t rt_handle);
-void            gx_app_redraw_now(FluxApp *app);
-bool            gx_wake(FluxApp *app);
-
-XtkScene       *gx_scene_new(XtkHost *host);
-void            gx_scene_free(XtkScene *s);
-XtkCtrl         gx_scene_root(XtkScene const *s);
-
-XtkTxn         *gx_txn_begin(XtkScene *s);
-XtkBatchResult *gx_txn_commit(XtkTxn *txn, int32_t *diag3);
-void            gx_txn_abort(XtkTxn *txn);
-void            gx_batchresult_destroy(XtkBatchResult *r);
-XtkCtrl         gx_result_ctrl(XtkBatchResult const *r, uint32_t local);
-XtkSubId        gx_result_sub(XtkBatchResult const *r, uint32_t token);
-
-XtkLocalId      gx_create(
-  XtkTxn *txn, uint32_t type, int pk, uint64_t pv, int bk, uint64_t bv, uint32_t count, uint32_t const *ids,
-  uint8_t const *kinds, int64_t const *ivals, double const *dvals, char const *blob, uint32_t const *offs,
-  uint32_t const *lens
-);
-bool gx_set(
-  XtkTxn *txn, uint64_t ctrl, uint32_t id, int kind, int64_t iv, double dv, char const *ptr, uint32_t len, uint64_t src,
-  uint64_t rev
-);
-bool      gx_drop(XtkTxn *txn, uint64_t ctrl);
-bool      gx_move(XtkTxn *txn, uint64_t parent, int ck, uint64_t cv, int bk, uint64_t bv);
-XtkSubRef gx_on(XtkTxn *txn, int kind, uint64_t target, uint32_t event, uintptr_t handle);
-bool      gx_off(XtkTxn *txn, XtkSubId sub);
-
-bool      gx_setitems(XtkTxn *txn, int kind, uint64_t target, char const *blob, int32_t const *offs, int count);
-bool      gx_settabs(
-  XtkTxn *txn, int kind, uint64_t target, char const *blob, int32_t const *icon_offs, int32_t const *label_offs,
-  int count
-);
-bool gx_setselitems(
-  XtkTxn *txn, int kind, uint64_t target, char const *blob, int32_t const *text_offs, int32_t const *icon_offs,
-  uint8_t const *disabled, int count
-);
-bool gx_setnav(
-  XtkTxn *txn, int kind, uint64_t target, uint32_t const *kinds, char const *blob, int32_t const *icon_offs,
-  int32_t const *label_offs, int count, int titlebar, int32_t title_off
-);
-bool gx_settree(
-  XtkTxn *txn, int kind, uint64_t target, int count, char const *blob, int32_t const *text_offs,
-  int32_t const *icon_offs, uint8_t const *flags, int32_t const *depths
-);
-
-uint64_t    gx_image_respath(char const *path);
-bool        gx_animations_enabled(void);
-void        gx_set_animations(int mode);
-bool        gx_system_dark(void);
-bool        gx_set_backdrop(FluxApp *app, int backdrop);
-int         gx_nav_transition(int prev, int next, int mode);
-uint32_t    gx_catalog_mirrors(uint32_t type, uint32_t event, uint32_t *out);
-bool        gx_catalog_tabstop(uint32_t type);
-
-XtkChannel *gx_channel_create(XtkScene *s);
-void        gx_channel_destroy(XtkChannel *ch);
-uint32_t    gx_channel_pending(XtkChannel const *ch);
-void        gx_channel_clear(XtkChannel *ch);
-bool        gx_channel_set(
-  XtkChannel *ch, uint64_t target, uint32_t id, int kind, int64_t iv, double dv, char const *ptr, uint32_t len
-);
-bool gx_channel_commit(XtkChannel *ch, int32_t *diag3);
-
-void gx_buf_replace(void **dst, size_t *dst_len, void const *src, size_t src_len);
-void gx_buf_free(void **dst, size_t *dst_len);
-
 #ifdef XENT_GO_HOT
+void      gx_buf_replace(void **dst, size_t *dst_len, void const *src, size_t src_len);
+void      gx_buf_free(void **dst, size_t *dst_len);
 GxHotMod *gx_hot_mod_table(void);
 int       gx_hot_run(
   uint16_t const *title, int width, int height, int theme, int backdrop, uint16_t const *module, uint16_t const *build,

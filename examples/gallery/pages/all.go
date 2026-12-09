@@ -39,6 +39,7 @@ import (
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/rating"
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/scroll_bar"
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/selector_bar"
+	"github.com/Project-Xent/xent-go/examples/gallery/pages/shapes"
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/slider"
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/split"
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/split_view"
@@ -94,6 +95,7 @@ func New(savedBackdrop int) *Registry {
 			common.PageScrollBar:      scroll_bar.New(),
 			common.PageImage:          image.New(),
 			common.PagePersonPicture:  person_picture.New(),
+			common.PageShapes:         shapes.New(),
 			common.PageMotion:         motion.New(),
 			common.PageCommandbar:     commandbar.New(),
 			common.PageMenus:          menus.New(),

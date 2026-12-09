@@ -66,7 +66,7 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"Live badge + group toggle.",
 			xent.Card().Gap(16).Items(xent.FlexAlignCenter).Children(
-				xent.Avatar().W(96).H(96).Text("Fluxent User").Badgevalue(s.badge).Group(s.group),
+				xent.Avatar().W(96).H(96).Text("FluXent User").Badgevalue(s.badge).Group(s.group),
 				xent.Row().Gap(12).Items(xent.FlexAlignCenter).Wrap(xent.FlexWrapWrap).Children(
 					xent.Button("Badge -").OnInvoke(badgeMsg(-1)),
 					xent.Text(fmt.Sprintf("Badge: %d", s.badge)).Fontsize(13),

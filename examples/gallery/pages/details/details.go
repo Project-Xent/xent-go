@@ -2,6 +2,8 @@ package details
 
 import (
 	"cmp"
+	"fmt"
+	"math"
 	"slices"
 
 	"github.com/Project-Xent/xent-go"
@@ -49,11 +51,21 @@ type reorderMsg struct {
 	to  int
 }
 
+type scrollMsg float32
+
+type ctxMsg struct {
+	act  string
+	name string
+}
+
 type State struct {
-	sort   int
-	desc   bool
-	order  [cols]int
-	widths [cols]float32
+	sort    int
+	desc    bool
+	order   [cols]int
+	widths  [cols]float32
+	scrollX float32
+	ctxAct  string
+	ctxName string
 }
 
 func New() *State {
@@ -61,7 +73,7 @@ func New() *State {
 		sort:   0,
 		desc:   false,
 		order:  [cols]int{0, 1, 2, 3},
-		widths: [cols]float32{260, 200, 160, 120},
+		widths: [cols]float32{340, 280, 240, 200},
 	}
 }
 
@@ -126,6 +138,11 @@ func (s *State) Update(msg xent.Msg) {
 		s.fit(int(m))
 	case reorderMsg:
 		s.reorder(m.col, m.to)
+	case scrollMsg:
+		s.scrollX = float32(m)
+	case ctxMsg:
+		s.ctxAct = m.act
+		s.ctxName = m.name
 	}
 }
 
@@ -170,6 +187,7 @@ func column(s *State, col int) xent.Child {
 }
 
 func detailsRow(s *State, rows []int, index int) xent.Child {
+	name := data[rows[index]].cells[0]
 	cells := make([]xent.Child, cols)
 	for i, col := range s.order {
 		fs := float32(14)
@@ -183,23 +201,47 @@ func detailsRow(s *State, rows []int, index int) xent.Child {
 			Textwrap(false).
 			Trim(xent.TextTrimChar)
 	}
-	return xent.Row().Items(xent.FlexAlignCenter).Extend(cells)
+	return xent.Row().Items(xent.FlexAlignCenter).Extend(cells).ContextMenu(
+		xent.Menuitem("Open item").Icon("OpenInNewWindow").OnInvoke(ctxMsg{act: "Open item", name: name}),
+		xent.Menuitem("Copy name").Icon("Copy").OnInvoke(ctxMsg{act: "Copy name", name: name}),
+		xent.Menusep(),
+		xent.Menuitem("Properties").Icon("Info").OnInvoke(ctxMsg{act: "Properties", name: name}),
+	)
 }
 
 func (s *State) View() xent.Child {
 	rows := sortedRows(s)
 	heads := make([]xent.Child, cols)
+	var totalW float32
 	for i, col := range s.order {
 		heads[i] = column(s, col)
+		totalW += s.widths[col]
 	}
-	header := xent.Row().Padding(16, 0, 12, 0).Fill(false).Child(xent.Colheader().Extend(heads))
+	header := xent.Colheader().Ml(16).Mr(12).X(s.scrollX).
+		OnScroll(func(p xent.ScrollPos) xent.Msg { return scrollMsg(p.X) }).
+		Extend(heads)
+	list := xent.List().H(380).Itemh(36).Contentw(totalW+28).
+		X(s.scrollX).Y(float32(math.NaN())).
+		OnScroll(func(p xent.ScrollPos) xent.Msg { return scrollMsg(p.X) }).
+		Items(len(rows), func(i int) xent.Child {
+			return detailsRow(s, rows, i)
+		})
+	table := xent.Card().Items(xent.FlexAlignStretch).ContextMenu(
+		xent.Menuitem("Reset sort").Icon("Sort").OnInvoke(sortMsg(0)),
+		xent.Menuitem("Fit first column").Icon("AutoEnhanceOn").OnInvoke(fitMsg(0)),
+	).Child(xent.Column().Items(xent.FlexAlignStretch).Children(header, list))
+	status := fmt.Sprintf("Scroll X: %.0f px | Right-click any row for ContextFlyout", s.scrollX)
+	if s.ctxAct != "" {
+		status = fmt.Sprintf("Scroll X: %.0f px | Context menu: %s %q", s.scrollX, s.ctxAct, s.ctxName)
+	}
 	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
-		common.Header("Details header", "File Explorer's column header over a list, as Files builds it."),
+		common.Header("Details header", "File Explorer's column header over a virtualized list, horizontally synced."),
 		common.Example(
-			"Click a header to sort, drag a divider to resize, double-click it to fit, drag a header to reorder.",
-			xent.List().H(420).Itemh(36).Child(header).Items(len(rows), func(i int) xent.Child {
-				return detailsRow(s, rows, i)
-			}),
+			"Click a header to sort, drag/Shift+wheel to scroll header & list together, right-click any row.",
+			xent.Column().Gap(8).Items(xent.FlexAlignStretch).Children(
+				table,
+				xent.Text(status).Fontsize(12),
+			),
 		),
 	)
 }

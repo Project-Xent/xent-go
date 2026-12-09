@@ -1,66 +1,54 @@
 package xent
 
-/* #include "shim.h" */
-import "C"
 import (
 	"fmt"
-	"unsafe"
 )
 
 type Channel struct {
-	raw *C.XtkChannel
+	raw uintptr
 }
 
-func NewChannelFromHost(host *C.XtkHost) *Channel {
-	if host == nil {
+func NewChannelFromHost(host uintptr) *Channel {
+	if host == 0 {
 		return nil
 	}
-	scene := C.gx_scene_new(host)
-	if scene == nil {
+	scene := gxSceneNew(host)
+	if scene == 0 {
 		return nil
 	}
-	defer C.gx_scene_free(scene)
-	raw := C.gx_channel_create(scene)
-	if raw == nil {
+	defer gxSceneFree(scene)
+	raw := gxChannelCreate(scene)
+	if raw == 0 {
 		return nil
 	}
 	return &Channel{raw: raw}
 }
 
 func (c *Channel) Close() {
-	if c != nil && c.raw != nil {
-		C.gx_channel_destroy(c.raw)
-		c.raw = nil
+	if c != nil && c.raw != 0 {
+		gxChannelDestroy(c.raw)
+		c.raw = 0
 	}
 }
 
 func (c *Channel) Pending() uint32 {
-	if c == nil || c.raw == nil {
+	if c == nil || c.raw == 0 {
 		return 0
 	}
-	return uint32(C.gx_channel_pending(c.raw))
+	return gxChannelPending(c.raw)
 }
 
 func (c *Channel) Clear() {
-	if c != nil && c.raw != nil {
-		C.gx_channel_clear(c.raw)
+	if c != nil && c.raw != 0 {
+		gxChannelClear(c.raw)
 	}
 }
 
 func (c *Channel) set(target uint64, prop uint32, v propVal) bool {
-	if c == nil || c.raw == nil {
+	if c == nil || c.raw == 0 {
 		return false
 	}
-	var ptr *C.char
-	var l uint32
-	if v.kind == C.XTK_VALUE_STRING && len(v.s) > 0 {
-		ptr = (*C.char)(unsafe.Pointer(unsafe.StringData(v.s)))
-		l = uint32(len(v.s))
-	} else if v.kind == C.XTK_VALUE_BYTES && len(v.b) > 0 {
-		ptr = (*C.char)(unsafe.Pointer(&v.b[0]))
-		l = uint32(len(v.b))
-	}
-	return bool(C.gx_channel_set(c.raw, C.uint64_t(target), C.uint32_t(prop), C.int(v.kind), C.int64_t(v.i), C.double(v.d), ptr, C.uint32_t(l)))
+	return gxChannelSet(c.raw, target, prop, v)
 }
 
 func (c *Channel) SetBool(target uint64, prop uint32, v bool) bool {
@@ -96,11 +84,11 @@ func (c *Channel) SetStr(target uint64, prop uint32, s string) bool {
 }
 
 func (c *Channel) Commit() error {
-	if c == nil || c.raw == nil {
+	if c == nil || c.raw == 0 {
 		return fmt.Errorf("closed channel")
 	}
-	var diag [3]C.int32_t
-	if !bool(C.gx_channel_commit(c.raw, &diag[0])) {
+	ok, diag := gxChannelCommit(c.raw)
+	if !ok {
 		return fmt.Errorf("channel commit failed: stage %d error %d op %d", diag[0], diag[1], diag[2])
 	}
 	return nil

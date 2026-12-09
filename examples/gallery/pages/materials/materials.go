@@ -58,7 +58,7 @@ func (s *State) View() xent.Child {
 	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
 		common.Header(
 			"Materials",
-			"System backdrops (Mica, Mica Alt, Acrylic) applied to the real window. These are DWM materials: Fluxent asks for one, then keeps the client area transparent wherever nothing is painted.",
+			"System backdrops (Mica, Mica Alt, Acrylic) applied to the real window. These are DWM materials: FluXent asks for one, then keeps the client area transparent wherever nothing is painted.",
 		),
 		common.Example(
 			"Backdrop",
@@ -80,6 +80,6 @@ func (s *State) View() xent.Child {
 				patch(true, "Card", "Cards paint card_bg_default, which hides the material."),
 			),
 		),
-		xent.Text("The backdrop belongs to the window, not to elements inside it: anything that paints an opaque background covers it. Requires Windows 11 22H2 (build 22621) or newer; below that Fluxent clamps the backdrop to None. Your choice is written to fluxent-gallery.ini under LOCALAPPDATA and restored on the next run.").Fontsize(12),
+		xent.Text("The backdrop belongs to the window, not to elements inside it: anything that paints an opaque background covers it. Requires Windows 11 22H2 (build 22621) or newer; below that FluXent clamps the backdrop to None. Your choice is written to fluxent-gallery.ini under LOCALAPPDATA and restored on the next run.").Fontsize(12),
 	)
 }

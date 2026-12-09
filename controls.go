@@ -1,5 +1,678 @@
 package xent
 
+const (
+	cXENT_DIRECTION_INHERIT              uint32 = 0
+	cXENT_DIRECTION_LTR                  uint32 = 1
+	cXENT_DIRECTION_RTL                  uint32 = 2
+	cXENT_FLEX_ALIGN_AUTO                uint32 = 0
+	cXENT_FLEX_ALIGN_BASELINE            uint32 = 5
+	cXENT_FLEX_ALIGN_CENTER              uint32 = 3
+	cXENT_FLEX_ALIGN_END                 uint32 = 2
+	cXENT_FLEX_ALIGN_START               uint32 = 1
+	cXENT_FLEX_ALIGN_STRETCH             uint32 = 4
+	cXENT_FLEX_JUSTIFY_CENTER            uint32 = 2
+	cXENT_FLEX_JUSTIFY_END               uint32 = 1
+	cXENT_FLEX_JUSTIFY_SPACE_AROUND      uint32 = 4
+	cXENT_FLEX_JUSTIFY_SPACE_BETWEEN     uint32 = 3
+	cXENT_FLEX_JUSTIFY_SPACE_EVENLY      uint32 = 5
+	cXENT_FLEX_JUSTIFY_START             uint32 = 0
+	cXENT_FLEX_NO_WRAP                   uint32 = 0
+	cXENT_FLEX_WRAP                      uint32 = 1
+	cXTK_ACCESS_VIEW_CONTENT             uint32 = 0
+	cXTK_ACCESS_VIEW_CONTROL             uint32 = 1
+	cXTK_ACCESS_VIEW_RAW                 uint32 = 2
+	cXTK_APPBAR_COMPACT                  uint32 = 0
+	cXTK_APPBAR_HIDDEN                   uint32 = 2
+	cXTK_APPBAR_MINIMAL                  uint32 = 1
+	cXTK_BADGE_DOT                       uint32 = 0
+	cXTK_BADGE_ICON                      uint32 = 2
+	cXTK_BADGE_NUMBER                    uint32 = 1
+	cXTK_BUTTON_ACCENT                   uint32 = 3
+	cXTK_BUTTON_STANDARD                 uint32 = 0
+	cXTK_BUTTON_SUBTLE                   uint32 = 1
+	cXTK_BUTTON_TEXT                     uint32 = 2
+	cXTK_CALENDAR_MULTIPLE               uint32 = 2
+	cXTK_CALENDAR_NONE                   uint32 = 1
+	cXTK_CALENDAR_SINGLE                 uint32 = 0
+	cXTK_CAP_FLAT                        uint32 = 0
+	cXTK_CAP_ROUND                       uint32 = 1
+	cXTK_CAP_SQUARE                      uint32 = 2
+	cXTK_CAP_TRIANGLE                    uint32 = 3
+	cXTK_CLOCK_12H                       uint32 = 1
+	cXTK_CLOCK_24H                       uint32 = 2
+	cXTK_CLOCK_SYSTEM                    uint32 = 0
+	cXTK_CONNECTED_BASIC                 uint32 = 2
+	cXTK_CONNECTED_DIRECT                uint32 = 1
+	cXTK_CONNECTED_GRAVITY               uint32 = 0
+	cXTK_CTRL_APPBARBUTTON               uint32 = 81
+	cXTK_CTRL_APPBARSEP                  uint32 = 83
+	cXTK_CTRL_APPBARTOGGLE               uint32 = 82
+	cXTK_CTRL_AVATAR                     uint32 = 61
+	cXTK_CTRL_BADGE                      uint32 = 23
+	cXTK_CTRL_BREADCRUMB                 uint32 = 55
+	cXTK_CTRL_BUTTON                     uint32 = 3
+	cXTK_CTRL_CALENDAR                   uint32 = 73
+	cXTK_CTRL_CANVAS                     uint32 = 17
+	cXTK_CTRL_CARD                       uint32 = 15
+	cXTK_CTRL_CHECKBOX                   uint32 = 5
+	cXTK_CTRL_COLHEADER                  uint32 = 78
+	cXTK_CTRL_COLITEM                    uint32 = 79
+	cXTK_CTRL_COLORPICKER                uint32 = 75
+	cXTK_CTRL_COMBO                      uint32 = 29
+	cXTK_CTRL_COMMANDBAR                 uint32 = 80
+	cXTK_CTRL_CONTAINER                  uint32 = 1
+	cXTK_CTRL_CRUMB                      uint32 = 56
+	cXTK_CTRL_DATEPICKER                 uint32 = 70
+	cXTK_CTRL_DIALOG                     uint32 = 34
+	cXTK_CTRL_DIALOGBODY                 uint32 = 35
+	cXTK_CTRL_DIVIDER                    uint32 = 16
+	cXTK_CTRL_DROPDOWN                   uint32 = 27
+	cXTK_CTRL_ELLIPSE                    uint32 = 97
+	cXTK_CTRL_EXPANDER                   uint32 = 30
+	cXTK_CTRL_EXPBODY                    uint32 = 32
+	cXTK_CTRL_EXPHEAD                    uint32 = 31
+	cXTK_CTRL_FLIP                       uint32 = 47
+	cXTK_CTRL_FLYOUT                     uint32 = 25
+	cXTK_CTRL_FONTICON                   uint32 = 95
+	cXTK_CTRL_FRAME                      uint32 = 94
+	cXTK_CTRL_GRIDVIEW                   uint32 = 44
+	cXTK_CTRL_GROUPHEADER                uint32 = 86
+	cXTK_CTRL_IMAGE                      uint32 = 11
+	cXTK_CTRL_INFOBAR                    uint32 = 33
+	cXTK_CTRL_ITEMSVIEW                  uint32 = 46
+	cXTK_CTRL_LINE                       uint32 = 98
+	cXTK_CTRL_LINK                       uint32 = 20
+	cXTK_CTRL_LIST                       uint32 = 13
+	cXTK_CTRL_LISTBOX                    uint32 = 43
+	cXTK_CTRL_LISTITEM                   uint32 = 42
+	cXTK_CTRL_LOOPING                    uint32 = 68
+	cXTK_CTRL_MENUBAR                    uint32 = 36
+	cXTK_CTRL_MENUFLY                    uint32 = 26
+	cXTK_CTRL_MENUITEM                   uint32 = 37
+	cXTK_CTRL_NAV                        uint32 = 38
+	cXTK_CTRL_NAVITEM                    uint32 = 39
+	cXTK_CTRL_NAVSLOT                    uint32 = 93
+	cXTK_CTRL_NUMBER                     uint32 = 19
+	cXTK_CTRL_PAGER                      uint32 = 62
+	cXTK_CTRL_PASSWORD                   uint32 = 18
+	cXTK_CTRL_PATH                       uint32 = 101
+	cXTK_CTRL_PIPS                       uint32 = 48
+	cXTK_CTRL_POLYGON                    uint32 = 100
+	cXTK_CTRL_POLYLINE                   uint32 = 99
+	cXTK_CTRL_PROGRESS                   uint32 = 12
+	cXTK_CTRL_PROGRESSRING               uint32 = 22
+	cXTK_CTRL_RADIO                      uint32 = 6
+	cXTK_CTRL_RADIOGROUP                 uint32 = 51
+	cXTK_CTRL_RATING                     uint32 = 52
+	cXTK_CTRL_RECTANGLE                  uint32 = 96
+	cXTK_CTRL_REFRESH                    uint32 = 60
+	cXTK_CTRL_REPEAT                     uint32 = 21
+	cXTK_CTRL_REPEATER                   uint32 = 45
+	cXTK_CTRL_SCROLL                     uint32 = 10
+	cXTK_CTRL_SCROLLBAR                  uint32 = 67
+	cXTK_CTRL_SELECTOR                   uint32 = 53
+	cXTK_CTRL_SELECTORITEM               uint32 = 54
+	cXTK_CTRL_SLIDER                     uint32 = 8
+	cXTK_CTRL_SPLIT                      uint32 = 28
+	cXTK_CTRL_SPLITBODY                  uint32 = 65
+	cXTK_CTRL_SPLITPANE                  uint32 = 64
+	cXTK_CTRL_SPLITVIEW                  uint32 = 63
+	cXTK_CTRL_SUGGEST                    uint32 = 49
+	cXTK_CTRL_SWITCH                     uint32 = 7
+	cXTK_CTRL_TAB                        uint32 = 14
+	cXTK_CTRL_TABITEM                    uint32 = 41
+	cXTK_CTRL_TABS                       uint32 = 40
+	cXTK_CTRL_TEACHTIP                   uint32 = 57
+	cXTK_CTRL_TEXT                       uint32 = 2
+	cXTK_CTRL_TEXTBOX                    uint32 = 9
+	cXTK_CTRL_TIMEPICKER                 uint32 = 71
+	cXTK_CTRL_TITLEBAR                   uint32 = 66
+	cXTK_CTRL_TOGGLE                     uint32 = 4
+	cXTK_CTRL_TOGGLESPLIT                uint32 = 50
+	cXTK_CTRL_TOOLTIP                    uint32 = 24
+	cXTK_CTRL_TREE                       uint32 = 58
+	cXTK_CTRL_TREEITEM                   uint32 = 59
+	cXTK_DIALOG_BUTTON_CLOSE             uint32 = 3
+	cXTK_DIALOG_BUTTON_NONE              uint32 = 0
+	cXTK_DIALOG_BUTTON_PRIMARY           uint32 = 1
+	cXTK_DIALOG_BUTTON_SECONDARY         uint32 = 2
+	cXTK_DROP_COPY                       uint32 = 1
+	cXTK_DROP_LINK                       uint32 = 3
+	cXTK_DROP_MOVE                       uint32 = 2
+	cXTK_DROP_NONE                       uint32 = 0
+	cXTK_ELEMENT_LABEL_COLLAPSED         uint32 = 1
+	cXTK_ELEMENT_LABEL_DEFAULT           uint32 = 0
+	cXTK_EVENT_BACK_REQUESTED            uint32 = 29
+	cXTK_EVENT_CHANGE_BOOL               uint32 = 2
+	cXTK_EVENT_CHANGE_F32                uint32 = 3
+	cXTK_EVENT_CHANGE_F64                uint32 = 4
+	cXTK_EVENT_CHANGE_I32                uint32 = 14
+	cXTK_EVENT_CHANGE_RANGE              uint32 = 15
+	cXTK_EVENT_CHANGE_STRING             uint32 = 5
+	cXTK_EVENT_CLOSE                     uint32 = 7
+	cXTK_EVENT_DATE_SELECT               uint32 = 18
+	cXTK_EVENT_DRAG_COMPLETED            uint32 = 28
+	cXTK_EVENT_DRAG_HOVER                uint32 = 25
+	cXTK_EVENT_DROP_FILES                uint32 = 26
+	cXTK_EVENT_DROP_TEXT                 uint32 = 27
+	cXTK_EVENT_FIT                       uint32 = 22
+	cXTK_EVENT_IMAGE_FAILED              uint32 = 31
+	cXTK_EVENT_IMAGE_OPENED              uint32 = 30
+	cXTK_EVENT_INVOKE                    uint32 = 1
+	cXTK_EVENT_KEY_DOWN                  uint32 = 33
+	cXTK_EVENT_KEY_UP                    uint32 = 34
+	cXTK_EVENT_MOVE                      uint32 = 32
+	cXTK_EVENT_OPEN                      uint32 = 24
+	cXTK_EVENT_QUERY                     uint32 = 9
+	cXTK_EVENT_RATING_CHANGED            uint32 = 10
+	cXTK_EVENT_REFRESH                   uint32 = 11
+	cXTK_EVENT_REORDER                   uint32 = 23
+	cXTK_EVENT_RESIZE                    uint32 = 21
+	cXTK_EVENT_SCROLL                    uint32 = 20
+	cXTK_EVENT_SELECT                    uint32 = 6
+	cXTK_EVENT_SELECT_RANGES             uint32 = 35
+	cXTK_EVENT_SUBMIT_STRING             uint32 = 16
+	cXTK_EVENT_TOGGLE                    uint32 = 8
+	cXTK_EVENT_TREE_EXPAND               uint32 = 12
+	cXTK_EVENT_TREE_SELECT               uint32 = 13
+	cXTK_EVENT_VALUE_CHANGED             uint32 = 17
+	cXTK_FILL_EVENODD                    uint32 = 0
+	cXTK_FILL_NONZERO                    uint32 = 1
+	cXTK_FONT_BLACK                      uint32 = 900
+	cXTK_FONT_BOLD                       uint32 = 700
+	cXTK_FONT_EXTRA_BOLD                 uint32 = 800
+	cXTK_FONT_EXTRA_LIGHT                uint32 = 200
+	cXTK_FONT_INHERIT                    uint32 = 0
+	cXTK_FONT_LIGHT                      uint32 = 300
+	cXTK_FONT_MEDIUM                     uint32 = 500
+	cXTK_FONT_REGULAR                    uint32 = 400
+	cXTK_FONT_SEMI_BOLD                  uint32 = 600
+	cXTK_FONT_THIN                       uint32 = 100
+	cXTK_HEADING_LEVEL1                  uint32 = 1
+	cXTK_HEADING_LEVEL2                  uint32 = 2
+	cXTK_HEADING_LEVEL3                  uint32 = 3
+	cXTK_HEADING_LEVEL4                  uint32 = 4
+	cXTK_HEADING_LEVEL5                  uint32 = 5
+	cXTK_HEADING_LEVEL6                  uint32 = 6
+	cXTK_HEADING_LEVEL7                  uint32 = 7
+	cXTK_HEADING_LEVEL8                  uint32 = 8
+	cXTK_HEADING_LEVEL9                  uint32 = 9
+	cXTK_HEADING_NONE                    uint32 = 0
+	cXTK_IMAGE_FILL                      uint32 = 1
+	cXTK_IMAGE_NONE                      uint32 = 0
+	cXTK_IMAGE_UNIFORM                   uint32 = 2
+	cXTK_IMAGE_UNIFORM_TO_FILL           uint32 = 3
+	cXTK_INFOBAR_ERROR                   uint32 = 3
+	cXTK_INFOBAR_INFORMATIONAL           uint32 = 0
+	cXTK_INFOBAR_SUCCESS                 uint32 = 1
+	cXTK_INFOBAR_WARNING                 uint32 = 2
+	cXTK_JOIN_BEVEL                      uint32 = 1
+	cXTK_JOIN_MITER                      uint32 = 0
+	cXTK_JOIN_ROUND                      uint32 = 2
+	cXTK_KEY_CODE_A                      uint32 = 31
+	cXTK_KEY_CODE_ADD                    uint32 = 68
+	cXTK_KEY_CODE_ALT                    uint32 = 6
+	cXTK_KEY_CODE_B                      uint32 = 32
+	cXTK_KEY_CODE_BACKSLASH              uint32 = 88
+	cXTK_KEY_CODE_BACKSPACE              uint32 = 1
+	cXTK_KEY_CODE_BRACKET_LEFT           uint32 = 86
+	cXTK_KEY_CODE_BRACKET_RIGHT          uint32 = 87
+	cXTK_KEY_CODE_C                      uint32 = 33
+	cXTK_KEY_CODE_CAPS_LOCK              uint32 = 8
+	cXTK_KEY_CODE_COMMA                  uint32 = 91
+	cXTK_KEY_CODE_CONTROL                uint32 = 5
+	cXTK_KEY_CODE_D                      uint32 = 34
+	cXTK_KEY_CODE_D0                     uint32 = 21
+	cXTK_KEY_CODE_D1                     uint32 = 22
+	cXTK_KEY_CODE_D2                     uint32 = 23
+	cXTK_KEY_CODE_D3                     uint32 = 24
+	cXTK_KEY_CODE_D4                     uint32 = 25
+	cXTK_KEY_CODE_D5                     uint32 = 26
+	cXTK_KEY_CODE_D6                     uint32 = 27
+	cXTK_KEY_CODE_D7                     uint32 = 28
+	cXTK_KEY_CODE_D8                     uint32 = 29
+	cXTK_KEY_CODE_D9                     uint32 = 30
+	cXTK_KEY_CODE_DECIMAL                uint32 = 70
+	cXTK_KEY_CODE_DELETE                 uint32 = 20
+	cXTK_KEY_CODE_DIVIDE                 uint32 = 71
+	cXTK_KEY_CODE_DOWN                   uint32 = 18
+	cXTK_KEY_CODE_E                      uint32 = 35
+	cXTK_KEY_CODE_END                    uint32 = 13
+	cXTK_KEY_CODE_ENTER                  uint32 = 3
+	cXTK_KEY_CODE_EQUAL                  uint32 = 85
+	cXTK_KEY_CODE_ESCAPE                 uint32 = 9
+	cXTK_KEY_CODE_F                      uint32 = 36
+	cXTK_KEY_CODE_F1                     uint32 = 72
+	cXTK_KEY_CODE_F10                    uint32 = 81
+	cXTK_KEY_CODE_F11                    uint32 = 82
+	cXTK_KEY_CODE_F12                    uint32 = 83
+	cXTK_KEY_CODE_F2                     uint32 = 73
+	cXTK_KEY_CODE_F3                     uint32 = 74
+	cXTK_KEY_CODE_F4                     uint32 = 75
+	cXTK_KEY_CODE_F5                     uint32 = 76
+	cXTK_KEY_CODE_F6                     uint32 = 77
+	cXTK_KEY_CODE_F7                     uint32 = 78
+	cXTK_KEY_CODE_F8                     uint32 = 79
+	cXTK_KEY_CODE_F9                     uint32 = 80
+	cXTK_KEY_CODE_G                      uint32 = 37
+	cXTK_KEY_CODE_GRAVE                  uint32 = 94
+	cXTK_KEY_CODE_H                      uint32 = 38
+	cXTK_KEY_CODE_HOME                   uint32 = 14
+	cXTK_KEY_CODE_I                      uint32 = 39
+	cXTK_KEY_CODE_INSERT                 uint32 = 19
+	cXTK_KEY_CODE_J                      uint32 = 40
+	cXTK_KEY_CODE_K                      uint32 = 41
+	cXTK_KEY_CODE_L                      uint32 = 42
+	cXTK_KEY_CODE_LEFT                   uint32 = 15
+	cXTK_KEY_CODE_M                      uint32 = 43
+	cXTK_KEY_CODE_META                   uint32 = 7
+	cXTK_KEY_CODE_MINUS                  uint32 = 84
+	cXTK_KEY_CODE_MULTIPLY               uint32 = 67
+	cXTK_KEY_CODE_N                      uint32 = 44
+	cXTK_KEY_CODE_NONE                   uint32 = 0
+	cXTK_KEY_CODE_NUMPAD0                uint32 = 57
+	cXTK_KEY_CODE_NUMPAD1                uint32 = 58
+	cXTK_KEY_CODE_NUMPAD2                uint32 = 59
+	cXTK_KEY_CODE_NUMPAD3                uint32 = 60
+	cXTK_KEY_CODE_NUMPAD4                uint32 = 61
+	cXTK_KEY_CODE_NUMPAD5                uint32 = 62
+	cXTK_KEY_CODE_NUMPAD6                uint32 = 63
+	cXTK_KEY_CODE_NUMPAD7                uint32 = 64
+	cXTK_KEY_CODE_NUMPAD8                uint32 = 65
+	cXTK_KEY_CODE_NUMPAD9                uint32 = 66
+	cXTK_KEY_CODE_O                      uint32 = 45
+	cXTK_KEY_CODE_P                      uint32 = 46
+	cXTK_KEY_CODE_PAGE_DOWN              uint32 = 12
+	cXTK_KEY_CODE_PAGE_UP                uint32 = 11
+	cXTK_KEY_CODE_PERIOD                 uint32 = 92
+	cXTK_KEY_CODE_Q                      uint32 = 47
+	cXTK_KEY_CODE_QUOTE                  uint32 = 90
+	cXTK_KEY_CODE_R                      uint32 = 48
+	cXTK_KEY_CODE_RIGHT                  uint32 = 17
+	cXTK_KEY_CODE_S                      uint32 = 49
+	cXTK_KEY_CODE_SEMICOLON              uint32 = 89
+	cXTK_KEY_CODE_SHIFT                  uint32 = 4
+	cXTK_KEY_CODE_SLASH                  uint32 = 93
+	cXTK_KEY_CODE_SPACE                  uint32 = 10
+	cXTK_KEY_CODE_SUBTRACT               uint32 = 69
+	cXTK_KEY_CODE_T                      uint32 = 50
+	cXTK_KEY_CODE_TAB                    uint32 = 2
+	cXTK_KEY_CODE_U                      uint32 = 51
+	cXTK_KEY_CODE_UP                     uint32 = 16
+	cXTK_KEY_CODE_V                      uint32 = 52
+	cXTK_KEY_CODE_W                      uint32 = 53
+	cXTK_KEY_CODE_X                      uint32 = 54
+	cXTK_KEY_CODE_Y                      uint32 = 55
+	cXTK_KEY_CODE_Z                      uint32 = 56
+	cXTK_LABEL_BOTTOM                    uint32 = 0
+	cXTK_LABEL_COLLAPSED                 uint32 = 2
+	cXTK_LABEL_RIGHT                     uint32 = 1
+	cXTK_LANDMARK_CUSTOM                 uint32 = 1
+	cXTK_LANDMARK_FORM                   uint32 = 2
+	cXTK_LANDMARK_MAIN                   uint32 = 3
+	cXTK_LANDMARK_NAVIGATION             uint32 = 4
+	cXTK_LANDMARK_NONE                   uint32 = 0
+	cXTK_LANDMARK_SEARCH                 uint32 = 5
+	cXTK_LIST_SELECT_EXTENDED            uint32 = 3
+	cXTK_LIST_SELECT_MULTIPLE            uint32 = 2
+	cXTK_LIST_SELECT_NONE                uint32 = 1
+	cXTK_LIST_SELECT_SINGLE              uint32 = 0
+	cXTK_LIVE_ASSERTIVE                  uint32 = 2
+	cXTK_LIVE_OFF                        uint32 = 0
+	cXTK_LIVE_POLITE                     uint32 = 1
+	cXTK_NAV_BACK_AUTO                   uint32 = 0
+	cXTK_NAV_BACK_COLLAPSED              uint32 = 2
+	cXTK_NAV_BACK_VISIBLE                uint32 = 1
+	cXTK_NAV_CHILD                       uint32 = 4
+	cXTK_NAV_FOOTER                      uint32 = 3
+	cXTK_NAV_FOOTER_HEADER               uint32 = 5
+	cXTK_NAV_HEADER                      uint32 = 1
+	cXTK_NAV_ITEM                        uint32 = 0
+	cXTK_NAV_PANE_AUTO                   uint32 = 0
+	cXTK_NAV_PANE_LEFT                   uint32 = 1
+	cXTK_NAV_PANE_LEFT_COMPACT           uint32 = 3
+	cXTK_NAV_PANE_LEFT_MINIMAL           uint32 = 4
+	cXTK_NAV_PANE_TOP                    uint32 = 2
+	cXTK_NAV_SEPARATOR                   uint32 = 2
+	cXTK_NAV_SLOT_CONTENT                uint32 = 0
+	cXTK_NAV_SLOT_CONTENT_OVERLAY        uint32 = 9
+	cXTK_NAV_SLOT_CUSTOM                 uint32 = 2
+	cXTK_NAV_SLOT_FOOTER                 uint32 = 3
+	cXTK_NAV_SLOT_HEADER                 uint32 = 1
+	cXTK_NAV_SLOT_PAGE_HEADER            uint32 = 8
+	cXTK_NAV_SLOT_SEARCH                 uint32 = 4
+	cXTK_NAV_TITLE_BAR_COMPACT           uint32 = 1
+	cXTK_NAV_TITLE_BAR_NONE              uint32 = 0
+	cXTK_NAV_TITLE_BAR_TALL              uint32 = 2
+	cXTK_NAV_TRANSITION_DRILL_IN         uint32 = 4
+	cXTK_NAV_TRANSITION_ENTRANCE         uint32 = 0
+	cXTK_NAV_TRANSITION_SLIDE_BOTTOM     uint32 = 3
+	cXTK_NAV_TRANSITION_SLIDE_LEFT       uint32 = 2
+	cXTK_NAV_TRANSITION_SLIDE_RIGHT      uint32 = 1
+	cXTK_NAV_TRANSITION_SUPPRESS         uint32 = 5
+	cXTK_OVERFLOW_BUTTON_AUTO            uint32 = 0
+	cXTK_OVERFLOW_BUTTON_COLLAPSED       uint32 = 2
+	cXTK_OVERFLOW_BUTTON_VISIBLE         uint32 = 1
+	cXTK_PAGER_BUTTON_HIDDEN             uint32 = 2
+	cXTK_PAGER_BUTTON_HIDDEN_ON_EDGE     uint32 = 1
+	cXTK_PAGER_BUTTON_VISIBLE            uint32 = 0
+	cXTK_PAGER_DISPLAY_AUTO              uint32 = 0
+	cXTK_PAGER_DISPLAY_BUTTON_PANEL      uint32 = 3
+	cXTK_PAGER_DISPLAY_COMBO_BOX         uint32 = 1
+	cXTK_PAGER_DISPLAY_NUMBER_BOX        uint32 = 2
+	cXTK_PIPS_NAV_COLLAPSED              uint32 = 0
+	cXTK_PIPS_NAV_ON_HOVER               uint32 = 2
+	cXTK_PIPS_NAV_VISIBLE                uint32 = 1
+	cXTK_PROGRESS_ERROR                  uint32 = 2
+	cXTK_PROGRESS_NORMAL                 uint32 = 0
+	cXTK_PROGRESS_PAUSED                 uint32 = 1
+	cXTK_PROP_A11Y_ACCELERATOR           uint32 = 173
+	cXTK_PROP_A11Y_ACCESS_KEY            uint32 = 174
+	cXTK_PROP_A11Y_CONTROLLED            uint32 = 192
+	cXTK_PROP_A11Y_CONTROL_TYPE          uint32 = 172
+	cXTK_PROP_A11Y_CULTURE               uint32 = 187
+	cXTK_PROP_A11Y_DATA_VALID            uint32 = 181
+	cXTK_PROP_A11Y_DESCRIBED_BY          uint32 = 189
+	cXTK_PROP_A11Y_DESCRIPTION           uint32 = 169
+	cXTK_PROP_A11Y_DIALOG                uint32 = 183
+	cXTK_PROP_A11Y_FLOWS_FROM            uint32 = 191
+	cXTK_PROP_A11Y_FLOWS_TO              uint32 = 190
+	cXTK_PROP_A11Y_HEADING               uint32 = 178
+	cXTK_PROP_A11Y_HELP                  uint32 = 168
+	cXTK_PROP_A11Y_ID                    uint32 = 167
+	cXTK_PROP_A11Y_ITEM_STATUS           uint32 = 170
+	cXTK_PROP_A11Y_ITEM_TYPE             uint32 = 171
+	cXTK_PROP_A11Y_LABELED_BY            uint32 = 188
+	cXTK_PROP_A11Y_LANDMARK              uint32 = 175
+	cXTK_PROP_A11Y_LANDMARK_NAME         uint32 = 176
+	cXTK_PROP_A11Y_LEVEL                 uint32 = 186
+	cXTK_PROP_A11Y_LIVE                  uint32 = 177
+	cXTK_PROP_A11Y_NAME                  uint32 = 166
+	cXTK_PROP_A11Y_PERIPHERAL            uint32 = 182
+	cXTK_PROP_A11Y_POSITION              uint32 = 184
+	cXTK_PROP_A11Y_REQUIRED              uint32 = 180
+	cXTK_PROP_A11Y_SIZE                  uint32 = 185
+	cXTK_PROP_A11Y_VIEW                  uint32 = 179
+	cXTK_PROP_ACCELERATOR_TEXT           uint32 = 155
+	cXTK_PROP_ACTION_ACCENT              uint32 = 92
+	cXTK_PROP_ACTION_TEXT                uint32 = 77
+	cXTK_PROP_ADD_VISIBLE                uint32 = 109
+	cXTK_PROP_ALIGN_ITEMS                uint32 = 15
+	cXTK_PROP_ALIGN_SELF                 uint32 = 5
+	cXTK_PROP_ALPHA_ENABLED              uint32 = 130
+	cXTK_PROP_ALWAYS_SHOW_HEADER         uint32 = 200
+	cXTK_PROP_BACK_DISABLED              uint32 = 98
+	cXTK_PROP_BADGE_GLYPH                uint32 = 81
+	cXTK_PROP_BADGE_IMAGE_SOURCE         uint32 = 195
+	cXTK_PROP_BADGE_MODE                 uint32 = 82
+	cXTK_PROP_BADGE_TEXT                 uint32 = 196
+	cXTK_PROP_BADGE_VALUE                uint32 = 83
+	cXTK_PROP_BUTTON_STYLE               uint32 = 29
+	cXTK_PROP_CANVAS_DL                  uint32 = 228
+	cXTK_PROP_CHECKED                    uint32 = 30
+	cXTK_PROP_CLEAR_ENABLED              uint32 = 97
+	cXTK_PROP_CLOCK                      uint32 = 127
+	cXTK_PROP_CLOSABLE                   uint32 = 60
+	cXTK_PROP_CLOSED_DISPLAY_MODE        uint32 = 148
+	cXTK_PROP_CLOSE_TEXT                 uint32 = 76
+	cXTK_PROP_COLOR                      uint32 = 129
+	cXTK_PROP_COLUMN_COUNT               uint32 = 49
+	cXTK_PROP_COMPACT_PANE_LENGTH        uint32 = 104
+	cXTK_PROP_CONTENT_HEIGHT             uint32 = 56
+	cXTK_PROP_CONTENT_WIDTH              uint32 = 55
+	cXTK_PROP_DATE                       uint32 = 120
+	cXTK_PROP_DEFAULT_LABEL_POSITION     uint32 = 149
+	cXTK_PROP_DIALOG_DEFAULT_BUTTON      uint32 = 194
+	cXTK_PROP_DISPLAY_MODE               uint32 = 84
+	cXTK_PROP_DRAG_FILES                 uint32 = 158
+	cXTK_PROP_DRAG_TEXT                  uint32 = 157
+	cXTK_PROP_DROP_OPERATION             uint32 = 156
+	cXTK_PROP_DYNAMIC_OVERFLOW           uint32 = 151
+	cXTK_PROP_DYNAMIC_OVERFLOW_ORDER     uint32 = 153
+	cXTK_PROP_ENABLED                    uint32 = 12
+	cXTK_PROP_EXPANDED                   uint32 = 54
+	cXTK_PROP_FILL                       uint32 = 22
+	cXTK_PROP_FILL_RULE                  uint32 = 249
+	cXTK_PROP_FIRST_BUTTON               uint32 = 87
+	cXTK_PROP_FIRST_DAY                  uint32 = 126
+	cXTK_PROP_FIT_HEIGHT                 uint32 = 24
+	cXTK_PROP_FIT_WIDTH                  uint32 = 23
+	cXTK_PROP_FLOW_DIRECTION             uint32 = 165
+	cXTK_PROP_FONT_FAMILY                uint32 = 221
+	cXTK_PROP_FONT_SIZE                  uint32 = 25
+	cXTK_PROP_FONT_WEIGHT                uint32 = 26
+	cXTK_PROP_FOREGROUND                 uint32 = 28
+	cXTK_PROP_FRAME_BACK                 uint32 = 219
+	cXTK_PROP_FRAME_PAGE_KEY             uint32 = 220
+	cXTK_PROP_FRAME_TRANSITION           uint32 = 218
+	cXTK_PROP_GAP                        uint32 = 17
+	cXTK_PROP_GROW                       uint32 = 3
+	cXTK_PROP_HEADER                     uint32 = 119
+	cXTK_PROP_HEIGHT                     uint32 = 2
+	cXTK_PROP_HIDE_ENDS                  uint32 = 193
+	cXTK_PROP_HIDE_SPIN                  uint32 = 100
+	cXTK_PROP_ICON                       uint32 = 13
+	cXTK_PROP_IMAGE_SOURCE               uint32 = 36
+	cXTK_PROP_IMAGE_STRETCH              uint32 = 37
+	cXTK_PROP_INDETERMINATE              uint32 = 38
+	cXTK_PROP_INDICATOR_MODE             uint32 = 111
+	cXTK_PROP_INITIALS                   uint32 = 80
+	cXTK_PROP_INITIAL_VALUE              uint32 = 107
+	cXTK_PROP_INTEGRATE_WINDOW           uint32 = 99
+	cXTK_PROP_IS_EDITABLE                uint32 = 118
+	cXTK_PROP_IS_GROUP                   uint32 = 95
+	cXTK_PROP_IS_RANGE                   uint32 = 115
+	cXTK_PROP_IS_STICKY                  uint32 = 147
+	cXTK_PROP_IS_THREE_STATE             uint32 = 113
+	cXTK_PROP_ITEM_COUNT                 uint32 = 45
+	cXTK_PROP_ITEM_HEIGHT                uint32 = 47
+	cXTK_PROP_ITEM_INVOKED_ENABLED       uint32 = 51
+	cXTK_PROP_ITEM_WIDTH                 uint32 = 48
+	cXTK_PROP_JUSTIFY_CONTENT            uint32 = 16
+	cXTK_PROP_LABEL_POSITION             uint32 = 154
+	cXTK_PROP_LANG                       uint32 = 223
+	cXTK_PROP_LARGE_CHANGE               uint32 = 71
+	cXTK_PROP_LAST_BUTTON                uint32 = 90
+	cXTK_PROP_LIGHT_DISMISS              uint32 = 94
+	cXTK_PROP_LINE_X1                    uint32 = 244
+	cXTK_PROP_LINE_X2                    uint32 = 246
+	cXTK_PROP_LINE_Y1                    uint32 = 245
+	cXTK_PROP_LINE_Y2                    uint32 = 247
+	cXTK_PROP_MARGIN_BOTTOM              uint32 = 9
+	cXTK_PROP_MARGIN_LEFT                uint32 = 6
+	cXTK_PROP_MARGIN_RIGHT               uint32 = 8
+	cXTK_PROP_MARGIN_TOP                 uint32 = 7
+	cXTK_PROP_MAX_DATE                   uint32 = 125
+	cXTK_PROP_MAX_F32                    uint32 = 32
+	cXTK_PROP_MAX_F64                    uint32 = 41
+	cXTK_PROP_MAX_LINES                  uint32 = 136
+	cXTK_PROP_MAX_VISIBLE                uint32 = 52
+	cXTK_PROP_MAX_WIDTH                  uint32 = 144
+	cXTK_PROP_MAX_YEAR                   uint32 = 123
+	cXTK_PROP_MESSAGE                    uint32 = 58
+	cXTK_PROP_MINUTE_INCREMENT           uint32 = 128
+	cXTK_PROP_MIN_DATE                   uint32 = 124
+	cXTK_PROP_MIN_F32                    uint32 = 31
+	cXTK_PROP_MIN_F64                    uint32 = 40
+	cXTK_PROP_MIN_WIDTH                  uint32 = 143
+	cXTK_PROP_MIN_YEAR                   uint32 = 122
+	cXTK_PROP_MIRROR_RTL                 uint32 = 222
+	cXTK_PROP_MORE_BUTTON_VISIBLE        uint32 = 131
+	cXTK_PROP_MULTILINE                  uint32 = 135
+	cXTK_PROP_NAV_BACK_BUTTON            uint32 = 201
+	cXTK_PROP_NAV_BACK_ENABLED           uint32 = 202
+	cXTK_PROP_NAV_SLOT                   uint32 = 199
+	cXTK_PROP_NAV_VISIBILITY             uint32 = 53
+	cXTK_PROP_NEXT_BUTTON                uint32 = 89
+	cXTK_PROP_NINE_GRID_BOTTOM           uint32 = 164
+	cXTK_PROP_NINE_GRID_LEFT             uint32 = 161
+	cXTK_PROP_NINE_GRID_RIGHT            uint32 = 163
+	cXTK_PROP_NINE_GRID_TOP              uint32 = 162
+	cXTK_PROP_OPEN                       uint32 = 57
+	cXTK_PROP_OPEN_PANE_LENGTH           uint32 = 103
+	cXTK_PROP_ORIENTATION                uint32 = 14
+	cXTK_PROP_OVERFLOW_BUTTON_VISIBILITY uint32 = 150
+	cXTK_PROP_PADDING_BOTTOM             uint32 = 21
+	cXTK_PROP_PADDING_LEFT               uint32 = 18
+	cXTK_PROP_PADDING_RIGHT              uint32 = 20
+	cXTK_PROP_PADDING_TOP                uint32 = 19
+	cXTK_PROP_PANE_PLACEMENT             uint32 = 91
+	cXTK_PROP_PANE_TITLE                 uint32 = 198
+	cXTK_PROP_PATH_DATA                  uint32 = 250
+	cXTK_PROP_PLACEHOLDER                uint32 = 35
+	cXTK_PROP_PLACEHOLDER_F64            uint32 = 106
+	cXTK_PROP_PLACEMENT                  uint32 = 85
+	cXTK_PROP_PLACEMENT_MARGIN           uint32 = 105
+	cXTK_PROP_PREFIX                     uint32 = 78
+	cXTK_PROP_PREVIOUS_BUTTON            uint32 = 88
+	cXTK_PROP_PRIMARY_TEXT               uint32 = 74
+	cXTK_PROP_PROGRESS_ACTIVE            uint32 = 133
+	cXTK_PROP_PROGRESS_BORDER_WIDTH      uint32 = 134
+	cXTK_PROP_PROGRESS_STATE             uint32 = 114
+	cXTK_PROP_PULL_DIRECTION             uint32 = 61
+	cXTK_PROP_RADIUS_X                   uint32 = 242
+	cXTK_PROP_RADIUS_Y                   uint32 = 243
+	cXTK_PROP_RANGE_END                  uint32 = 117
+	cXTK_PROP_RANGE_START                uint32 = 116
+	cXTK_PROP_READ_ONLY                  uint32 = 96
+	cXTK_PROP_REALIZED_FIRST             uint32 = 140
+	cXTK_PROP_RECTANGLE_SELECTION        uint32 = 160
+	cXTK_PROP_REFRESHING                 uint32 = 64
+	cXTK_PROP_RESIZABLE                  uint32 = 145
+	cXTK_PROP_SCROLL_X                   uint32 = 141
+	cXTK_PROP_SCROLL_Y                   uint32 = 142
+	cXTK_PROP_SECONDARY                  uint32 = 152
+	cXTK_PROP_SECONDARY_TEXT             uint32 = 75
+	cXTK_PROP_SELECTABLE                 uint32 = 139
+	cXTK_PROP_SELECTED                   uint32 = 44
+	cXTK_PROP_SELECTED_INDEX             uint32 = 43
+	cXTK_PROP_SELECTED_RANGES            uint32 = 227
+	cXTK_PROP_SELECTION_MODE             uint32 = 50
+	cXTK_PROP_SETTINGS_VISIBLE           uint32 = 197
+	cXTK_PROP_SEVERITY                   uint32 = 59
+	cXTK_PROP_SHAPE_FILL                 uint32 = 229
+	cXTK_PROP_SHAPE_FILL_GRAD            uint32 = 230
+	cXTK_PROP_SHAPE_POINTS               uint32 = 248
+	cXTK_PROP_SHAPE_STRETCH              uint32 = 241
+	cXTK_PROP_SHAPE_STROKE               uint32 = 231
+	cXTK_PROP_SHAPE_STROKE_GRAD          uint32 = 232
+	cXTK_PROP_SHOULD_LOOP                uint32 = 112
+	cXTK_PROP_SHOW_BACK                  uint32 = 101
+	cXTK_PROP_SHOW_PANE_TOGGLE           uint32 = 102
+	cXTK_PROP_SHRINK                     uint32 = 4
+	cXTK_PROP_SLIDER_SNAPS_TO            uint32 = 69
+	cXTK_PROP_SMALL_CHANGE               uint32 = 70
+	cXTK_PROP_SORT_DIRECTION             uint32 = 146
+	cXTK_PROP_SPECTRUM                   uint32 = 132
+	cXTK_PROP_STEP_F32                   uint32 = 34
+	cXTK_PROP_STEP_F64                   uint32 = 42
+	cXTK_PROP_STROKE_DASH_ARRAY          uint32 = 240
+	cXTK_PROP_STROKE_DASH_CAP            uint32 = 237
+	cXTK_PROP_STROKE_DASH_OFFSET         uint32 = 239
+	cXTK_PROP_STROKE_END_CAP             uint32 = 236
+	cXTK_PROP_STROKE_JOIN                uint32 = 238
+	cXTK_PROP_STROKE_MITER_LIMIT         uint32 = 234
+	cXTK_PROP_STROKE_START_CAP           uint32 = 235
+	cXTK_PROP_STROKE_WIDTH               uint32 = 233
+	cXTK_PROP_SUBTITLE                   uint32 = 73
+	cXTK_PROP_SUFFIX                     uint32 = 79
+	cXTK_PROP_TAB_INDEX                  uint32 = 225
+	cXTK_PROP_TAB_NAV                    uint32 = 226
+	cXTK_PROP_TAB_STOP                   uint32 = 224
+	cXTK_PROP_TAIL_VISIBILITY            uint32 = 86
+	cXTK_PROP_TEXT                       uint32 = 10
+	cXTK_PROP_TEXT_ALIGN                 uint32 = 27
+	cXTK_PROP_TEXT_TRIM                  uint32 = 137
+	cXTK_PROP_TEXT_WRAP                  uint32 = 138
+	cXTK_PROP_THRESHOLD_RATIO            uint32 = 63
+	cXTK_PROP_TICK_FREQUENCY             uint32 = 67
+	cXTK_PROP_TICK_PLACEMENT             uint32 = 68
+	cXTK_PROP_TIME                       uint32 = 121
+	cXTK_PROP_TOOLTIP                    uint32 = 11
+	cXTK_PROP_UNTARGETED                 uint32 = 93
+	cXTK_PROP_URL                        uint32 = 108
+	cXTK_PROP_VALUE_F32                  uint32 = 33
+	cXTK_PROP_VALUE_F64                  uint32 = 39
+	cXTK_PROP_VIEWPORT_SIZE              uint32 = 110
+	cXTK_PROP_VISUALIZER_SIZE            uint32 = 62
+	cXTK_PROP_WIDTH                      uint32 = 1
+	cXTK_PROP_WRAP                       uint32 = 72
+	cXTK_PULL_BOTTOM_TO_TOP              uint32 = 3
+	cXTK_PULL_LEFT_TO_RIGHT              uint32 = 1
+	cXTK_PULL_RIGHT_TO_LEFT              uint32 = 2
+	cXTK_PULL_TOP_TO_BOTTOM              uint32 = 0
+	cXTK_SCROLLBAR_INDICATOR_MOUSE       uint32 = 2
+	cXTK_SCROLLBAR_INDICATOR_NONE        uint32 = 0
+	cXTK_SCROLLBAR_INDICATOR_TOUCH       uint32 = 1
+	cXTK_SLIDER_SNAP_STEP                uint32 = 0
+	cXTK_SLIDER_SNAP_TICKS               uint32 = 1
+	cXTK_SORT_ASCENDING                  uint32 = 1
+	cXTK_SORT_DESCENDING                 uint32 = 2
+	cXTK_SORT_NONE                       uint32 = 0
+	cXTK_SPECTRUM_HUE_SATURATION         uint32 = 0
+	cXTK_SPECTRUM_HUE_VALUE              uint32 = 1
+	cXTK_SPECTRUM_SATURATION_VALUE       uint32 = 2
+	cXTK_SPLITVIEW_COMPACT_INLINE        uint32 = 1
+	cXTK_SPLITVIEW_COMPACT_OVERLAY       uint32 = 3
+	cXTK_SPLITVIEW_INLINE                uint32 = 0
+	cXTK_SPLITVIEW_LEFT                  uint32 = 0
+	cXTK_SPLITVIEW_OVERLAY               uint32 = 2
+	cXTK_SPLITVIEW_RIGHT                 uint32 = 1
+	cXTK_STACK_COLUMN                    uint32 = 0
+	cXTK_STACK_ROW                       uint32 = 1
+	cXTK_STRETCH_FILL                    uint32 = 1
+	cXTK_STRETCH_NONE                    uint32 = 0
+	cXTK_STRETCH_UNIFORM                 uint32 = 2
+	cXTK_STRETCH_UNIFORM_TO_FILL         uint32 = 3
+	cXTK_TAB_NAV_CYCLE                   uint32 = 1
+	cXTK_TAB_NAV_LOCAL                   uint32 = 0
+	cXTK_TAB_NAV_ONCE                    uint32 = 2
+	cXTK_TEXT_CENTER                     uint32 = 1
+	cXTK_TEXT_JUSTIFY                    uint32 = 3
+	cXTK_TEXT_LEFT                       uint32 = 0
+	cXTK_TEXT_RIGHT                      uint32 = 2
+	cXTK_THEME_TRANSITION_ADD_DELETE     uint32 = 2
+	cXTK_THEME_TRANSITION_CONTENT        uint32 = 3
+	cXTK_THEME_TRANSITION_ENTRANCE       uint32 = 1
+	cXTK_THEME_TRANSITION_NONE           uint32 = 0
+	cXTK_THEME_TRANSITION_POPUP          uint32 = 5
+	cXTK_THEME_TRANSITION_REORDER        uint32 = 4
+	cXTK_TICK_BOTTOM_RIGHT               uint32 = 2
+	cXTK_TICK_INLINE                     uint32 = 0
+	cXTK_TICK_NONE                       uint32 = 4
+	cXTK_TICK_OUTSIDE                    uint32 = 3
+	cXTK_TICK_TOP_LEFT                   uint32 = 1
+	cXTK_TIP_PLACE_AUTO                  uint32 = 0
+	cXTK_TIP_PLACE_BOTTOM                uint32 = 2
+	cXTK_TIP_PLACE_BOTTOM_LEFT           uint32 = 8
+	cXTK_TIP_PLACE_BOTTOM_RIGHT          uint32 = 7
+	cXTK_TIP_PLACE_CENTER                uint32 = 13
+	cXTK_TIP_PLACE_LEFT                  uint32 = 3
+	cXTK_TIP_PLACE_LEFT_BOTTOM           uint32 = 10
+	cXTK_TIP_PLACE_LEFT_TOP              uint32 = 9
+	cXTK_TIP_PLACE_RIGHT                 uint32 = 4
+	cXTK_TIP_PLACE_RIGHT_BOTTOM          uint32 = 12
+	cXTK_TIP_PLACE_RIGHT_TOP             uint32 = 11
+	cXTK_TIP_PLACE_TOP                   uint32 = 1
+	cXTK_TIP_PLACE_TOP_LEFT              uint32 = 6
+	cXTK_TIP_PLACE_TOP_RIGHT             uint32 = 5
+	cXTK_TIP_TAIL_AUTO                   uint32 = 0
+	cXTK_TIP_TAIL_COLLAPSED              uint32 = 2
+	cXTK_TIP_TAIL_VISIBLE                uint32 = 1
+	cXTK_TITLE_BAR_SLOT_CONTENT          uint32 = 6
+	cXTK_TITLE_BAR_SLOT_LEFT_HEADER      uint32 = 5
+	cXTK_TITLE_BAR_SLOT_RIGHT_HEADER     uint32 = 7
+	cXTK_TREE_SELECT_MULTIPLE            uint32 = 2
+	cXTK_TREE_SELECT_NONE                uint32 = 1
+	cXTK_TREE_SELECT_SINGLE              uint32 = 0
+	cXTK_TRIM_CHAR                       uint32 = 1
+	cXTK_TRIM_CHAR_ELLIPSIS              uint32 = 2
+	cXTK_TRIM_NONE                       uint32 = 0
+	cXTK_TRIM_PATH_ELLIPSIS              uint32 = 5
+	cXTK_TRIM_WORD                       uint32 = 3
+	cXTK_TRIM_WORD_ELLIPSIS              uint32 = 4
+)
+
 type Direction uint32
 
 const (
@@ -117,6 +790,13 @@ type ElementLabel uint32
 const (
 	ElementLabelDefault   ElementLabel = ElementLabel(cXTK_ELEMENT_LABEL_DEFAULT)
 	ElementLabelCollapsed ElementLabel = ElementLabel(cXTK_ELEMENT_LABEL_COLLAPSED)
+)
+
+type FillRule uint32
+
+const (
+	FillRuleEvenodd FillRule = FillRule(cXTK_FILL_EVENODD)
+	FillRuleNonzero FillRule = FillRule(cXTK_FILL_NONZERO)
 )
 
 type FontWeight uint32
@@ -284,6 +964,23 @@ const (
 	LandmarkMain       Landmark = Landmark(cXTK_LANDMARK_MAIN)
 	LandmarkNavigation Landmark = Landmark(cXTK_LANDMARK_NAVIGATION)
 	LandmarkSearch     Landmark = Landmark(cXTK_LANDMARK_SEARCH)
+)
+
+type LineCap uint32
+
+const (
+	LineCapFlat     LineCap = LineCap(cXTK_CAP_FLAT)
+	LineCapRound    LineCap = LineCap(cXTK_CAP_ROUND)
+	LineCapSquare   LineCap = LineCap(cXTK_CAP_SQUARE)
+	LineCapTriangle LineCap = LineCap(cXTK_CAP_TRIANGLE)
+)
+
+type LineJoin uint32
+
+const (
+	LineJoinMiter LineJoin = LineJoin(cXTK_JOIN_MITER)
+	LineJoinBevel LineJoin = LineJoin(cXTK_JOIN_BEVEL)
+	LineJoinRound LineJoin = LineJoin(cXTK_JOIN_ROUND)
 )
 
 type ListSelMode uint32
@@ -467,6 +1164,15 @@ const (
 	StackDirectionRow    StackDirection = StackDirection(cXTK_STACK_ROW)
 )
 
+type Stretch uint32
+
+const (
+	StretchNone          Stretch = Stretch(cXTK_STRETCH_NONE)
+	StretchFill          Stretch = Stretch(cXTK_STRETCH_FILL)
+	StretchUniform       Stretch = Stretch(cXTK_STRETCH_UNIFORM)
+	StretchUniformToFill Stretch = Stretch(cXTK_STRETCH_UNIFORM_TO_FILL)
+)
+
 type TabNav uint32
 
 const (
@@ -646,7 +1352,6 @@ type ContainerEl struct{ el El }
 func (c ContainerEl) asEl() El { return c.el }
 
 func Container() ContainerEl {
-	use_container()
 	c := ContainerEl{el: newEl(cXTK_CTRL_CONTAINER)}
 	return c
 }
@@ -668,6 +1373,10 @@ func (c ContainerEl) Children(kids ...Child) ContainerEl {
 }
 func (c ContainerEl) Extend(kids []Child) ContainerEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ContainerEl) ContextMenu(items ...Child) ContainerEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ContainerEl) W(v float32) ContainerEl {
@@ -872,7 +1581,6 @@ type TextEl struct{ el El }
 func (c TextEl) asEl() El { return c.el }
 
 func Text(text string) TextEl {
-	use_text()
 	c := TextEl{el: newEl(cXTK_CTRL_TEXT)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -895,6 +1603,10 @@ func (c TextEl) Children(kids ...Child) TextEl {
 }
 func (c TextEl) Extend(kids []Child) TextEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TextEl) ContextMenu(items ...Child) TextEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TextEl) W(v float32) TextEl {
@@ -1027,7 +1739,6 @@ type ButtonEl struct{ el El }
 func (c ButtonEl) asEl() El { return c.el }
 
 func Button(text string) ButtonEl {
-	use_button()
 	c := ButtonEl{el: newEl(cXTK_CTRL_BUTTON)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -1050,6 +1761,10 @@ func (c ButtonEl) Children(kids ...Child) ButtonEl {
 }
 func (c ButtonEl) Extend(kids []Child) ButtonEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ButtonEl) ContextMenu(items ...Child) ButtonEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ButtonEl) W(v float32) ButtonEl {
@@ -1162,7 +1877,6 @@ type ToggleEl struct{ el El }
 func (c ToggleEl) asEl() El { return c.el }
 
 func Toggle(text string) ToggleEl {
-	use_toggle()
 	c := ToggleEl{el: newEl(cXTK_CTRL_TOGGLE)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -1185,6 +1899,10 @@ func (c ToggleEl) Children(kids ...Child) ToggleEl {
 }
 func (c ToggleEl) Extend(kids []Child) ToggleEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ToggleEl) ContextMenu(items ...Child) ToggleEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ToggleEl) W(v float32) ToggleEl {
@@ -1297,7 +2015,6 @@ type CheckboxEl struct{ el El }
 func (c CheckboxEl) asEl() El { return c.el }
 
 func Checkbox(text string) CheckboxEl {
-	use_checkbox()
 	c := CheckboxEl{el: newEl(cXTK_CTRL_CHECKBOX)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -1320,6 +2037,10 @@ func (c CheckboxEl) Children(kids ...Child) CheckboxEl {
 }
 func (c CheckboxEl) Extend(kids []Child) CheckboxEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c CheckboxEl) ContextMenu(items ...Child) CheckboxEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c CheckboxEl) W(v float32) CheckboxEl {
@@ -1444,7 +2165,6 @@ type RadioEl struct{ el El }
 func (c RadioEl) asEl() El { return c.el }
 
 func Radio(text string) RadioEl {
-	use_radio()
 	c := RadioEl{el: newEl(cXTK_CTRL_RADIO)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -1467,6 +2187,10 @@ func (c RadioEl) Children(kids ...Child) RadioEl {
 }
 func (c RadioEl) Extend(kids []Child) RadioEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c RadioEl) ContextMenu(items ...Child) RadioEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c RadioEl) W(v float32) RadioEl {
@@ -1579,7 +2303,6 @@ type SwitchEl struct{ el El }
 func (c SwitchEl) asEl() El { return c.el }
 
 func Toggleswitch() SwitchEl {
-	use_switch()
 	c := SwitchEl{el: newEl(cXTK_CTRL_SWITCH)}
 	return c
 }
@@ -1601,6 +2324,10 @@ func (c SwitchEl) Children(kids ...Child) SwitchEl {
 }
 func (c SwitchEl) Extend(kids []Child) SwitchEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SwitchEl) ContextMenu(items ...Child) SwitchEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SwitchEl) W(v float32) SwitchEl {
@@ -1717,7 +2444,6 @@ type SliderEl struct{ el El }
 func (c SliderEl) asEl() El { return c.el }
 
 func Slider() SliderEl {
-	use_slider()
 	c := SliderEl{el: newEl(cXTK_CTRL_SLIDER)}
 	return c
 }
@@ -1739,6 +2465,10 @@ func (c SliderEl) Children(kids ...Child) SliderEl {
 }
 func (c SliderEl) Extend(kids []Child) SliderEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SliderEl) ContextMenu(items ...Child) SliderEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SliderEl) W(v float32) SliderEl {
@@ -1899,7 +2629,6 @@ type TextboxEl struct{ el El }
 func (c TextboxEl) asEl() El { return c.el }
 
 func Textbox(text string) TextboxEl {
-	use_textbox()
 	c := TextboxEl{el: newEl(cXTK_CTRL_TEXTBOX)}
 	c.el.setStr(cXTK_PROP_PLACEHOLDER, text)
 	return c
@@ -1922,6 +2651,10 @@ func (c TextboxEl) Children(kids ...Child) TextboxEl {
 }
 func (c TextboxEl) Extend(kids []Child) TextboxEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TextboxEl) ContextMenu(items ...Child) TextboxEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TextboxEl) W(v float32) TextboxEl {
@@ -2038,7 +2771,6 @@ type ScrollEl struct{ el El }
 func (c ScrollEl) asEl() El { return c.el }
 
 func Scroll() ScrollEl {
-	use_scroll()
 	c := ScrollEl{el: newEl(cXTK_CTRL_SCROLL)}
 	c.el.setBool(cXTK_PROP_FILL, true)
 	c.el.setEnum(cXTK_PROP_ALIGN_ITEMS, cXENT_FLEX_ALIGN_STRETCH)
@@ -2062,6 +2794,10 @@ func (c ScrollEl) Children(kids ...Child) ScrollEl {
 }
 func (c ScrollEl) Extend(kids []Child) ScrollEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ScrollEl) ContextMenu(items ...Child) ScrollEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ScrollEl) W(v float32) ScrollEl {
@@ -2246,7 +2982,6 @@ type ImageEl struct{ el El }
 func (c ImageEl) asEl() El { return c.el }
 
 func Image() ImageEl {
-	use_image()
 	c := ImageEl{el: newEl(cXTK_CTRL_IMAGE)}
 	return c
 }
@@ -2268,6 +3003,10 @@ func (c ImageEl) Children(kids ...Child) ImageEl {
 }
 func (c ImageEl) Extend(kids []Child) ImageEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ImageEl) ContextMenu(items ...Child) ImageEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ImageEl) W(v float32) ImageEl {
@@ -2396,7 +3135,6 @@ type ProgressEl struct{ el El }
 func (c ProgressEl) asEl() El { return c.el }
 
 func Progress() ProgressEl {
-	use_progress()
 	c := ProgressEl{el: newEl(cXTK_CTRL_PROGRESS)}
 	return c
 }
@@ -2418,6 +3156,10 @@ func (c ProgressEl) Children(kids ...Child) ProgressEl {
 }
 func (c ProgressEl) Extend(kids []Child) ProgressEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ProgressEl) ContextMenu(items ...Child) ProgressEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ProgressEl) W(v float32) ProgressEl {
@@ -2578,7 +3320,6 @@ type ListEl struct{ el El }
 func (c ListEl) asEl() El { return c.el }
 
 func List() ListEl {
-	use_list()
 	c := ListEl{el: newEl(cXTK_CTRL_LIST)}
 	return c
 }
@@ -2600,6 +3341,10 @@ func (c ListEl) Children(kids ...Child) ListEl {
 }
 func (c ListEl) Extend(kids []Child) ListEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ListEl) ContextMenu(items ...Child) ListEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ListEl) W(v float32) ListEl {
@@ -2678,6 +3423,18 @@ func (c ListEl) Rectsel(v bool) ListEl {
 	c.el.setBool(cXTK_PROP_RECTANGLE_SELECTION, v)
 	return c
 }
+func (c ListEl) Contentw(v float32) ListEl {
+	c.el.setF32(cXTK_PROP_CONTENT_WIDTH, v)
+	return c
+}
+func (c ListEl) X(v float32) ListEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
+func (c ListEl) Y(v float32) ListEl {
+	c.el.setF32(cXTK_PROP_SCROLL_Y, v)
+	return c
+}
 func (c ListEl) Tabstop(v bool) ListEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -2688,6 +3445,10 @@ func (c ListEl) Tabindex(v int) ListEl {
 }
 func (c ListEl) Tabnav(v TabNav) ListEl {
 	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c ListEl) Selranges(v []SelRange) ListEl {
+	c.el.setSelRanges(cXTK_PROP_SELECTED_RANGES, v)
 	return c
 }
 func (c ListEl) M(v float32) ListEl {
@@ -2722,8 +3483,16 @@ func (c ListEl) OnSelect(f func(int) Msg) ListEl {
 	c.el.onI32(cXTK_EVENT_SELECT, f)
 	return c
 }
+func (c ListEl) OnSelectranges(f func([]SelRange, int) Msg) ListEl {
+	c.el.onRanges(cXTK_EVENT_SELECT_RANGES, f)
+	return c
+}
 func (c ListEl) OnInvoke(f func(int) Msg) ListEl {
 	c.el.onI32(cXTK_EVENT_INVOKE, f)
+	return c
+}
+func (c ListEl) OnScroll(f func(ScrollPos) Msg) ListEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
 	return c
 }
 func (c ListEl) OnKeydown(f func(KeyEvent) Msg) ListEl {
@@ -2752,7 +3521,6 @@ type TabEl struct{ el El }
 func (c TabEl) asEl() El { return c.el }
 
 func Tab() TabEl {
-	use_tab()
 	c := TabEl{el: newEl(cXTK_CTRL_TAB)}
 	return c
 }
@@ -2774,6 +3542,10 @@ func (c TabEl) Children(kids ...Child) TabEl {
 }
 func (c TabEl) Extend(kids []Child) TabEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TabEl) ContextMenu(items ...Child) TabEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TabEl) W(v float32) TabEl {
@@ -2874,7 +3646,6 @@ type CardEl struct{ el El }
 func (c CardEl) asEl() El { return c.el }
 
 func Card() CardEl {
-	use_card()
 	c := CardEl{el: newEl(cXTK_CTRL_CARD)}
 	c.el.setBool(cXTK_PROP_FILL, false)
 	return c
@@ -2897,6 +3668,10 @@ func (c CardEl) Children(kids ...Child) CardEl {
 }
 func (c CardEl) Extend(kids []Child) CardEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c CardEl) ContextMenu(items ...Child) CardEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c CardEl) W(v float32) CardEl {
@@ -3101,7 +3876,6 @@ type DividerEl struct{ el El }
 func (c DividerEl) asEl() El { return c.el }
 
 func Divider() DividerEl {
-	use_divider()
 	c := DividerEl{el: newEl(cXTK_CTRL_DIVIDER)}
 	return c
 }
@@ -3123,6 +3897,10 @@ func (c DividerEl) Children(kids ...Child) DividerEl {
 }
 func (c DividerEl) Extend(kids []Child) DividerEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c DividerEl) ContextMenu(items ...Child) DividerEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c DividerEl) W(v float32) DividerEl {
@@ -3223,7 +4001,6 @@ type CanvasEl struct{ el El }
 func (c CanvasEl) asEl() El { return c.el }
 
 func Canvas() CanvasEl {
-	use_canvas()
 	c := CanvasEl{el: newEl(cXTK_CTRL_CANVAS)}
 	return c
 }
@@ -3245,6 +4022,10 @@ func (c CanvasEl) Children(kids ...Child) CanvasEl {
 }
 func (c CanvasEl) Extend(kids []Child) CanvasEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c CanvasEl) ContextMenu(items ...Child) CanvasEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c CanvasEl) W(v float32) CanvasEl {
@@ -3303,6 +4084,10 @@ func (c CanvasEl) Tabnav(v TabNav) CanvasEl {
 	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
 	return c
 }
+func (c CanvasEl) Dl(v []byte) CanvasEl {
+	c.el.setBytes(cXTK_PROP_CANVAS_DL, v)
+	return c
+}
 func (c CanvasEl) M(v float32) CanvasEl {
 	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
 	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
@@ -3345,7 +4130,6 @@ type PasswordEl struct{ el El }
 func (c PasswordEl) asEl() El { return c.el }
 
 func Password(text string) PasswordEl {
-	use_password()
 	c := PasswordEl{el: newEl(cXTK_CTRL_PASSWORD)}
 	c.el.setStr(cXTK_PROP_PLACEHOLDER, text)
 	return c
@@ -3368,6 +4152,10 @@ func (c PasswordEl) Children(kids ...Child) PasswordEl {
 }
 func (c PasswordEl) Extend(kids []Child) PasswordEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c PasswordEl) ContextMenu(items ...Child) PasswordEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c PasswordEl) W(v float32) PasswordEl {
@@ -3476,7 +4264,6 @@ type NumberEl struct{ el El }
 func (c NumberEl) asEl() El { return c.el }
 
 func Number() NumberEl {
-	use_number()
 	c := NumberEl{el: newEl(cXTK_CTRL_NUMBER)}
 	return c
 }
@@ -3498,6 +4285,10 @@ func (c NumberEl) Children(kids ...Child) NumberEl {
 }
 func (c NumberEl) Extend(kids []Child) NumberEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c NumberEl) ContextMenu(items ...Child) NumberEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c NumberEl) W(v float32) NumberEl {
@@ -3622,7 +4413,6 @@ type LinkEl struct{ el El }
 func (c LinkEl) asEl() El { return c.el }
 
 func Link(text string) LinkEl {
-	use_link()
 	c := LinkEl{el: newEl(cXTK_CTRL_LINK)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -3645,6 +4435,10 @@ func (c LinkEl) Children(kids ...Child) LinkEl {
 }
 func (c LinkEl) Extend(kids []Child) LinkEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c LinkEl) ContextMenu(items ...Child) LinkEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c LinkEl) W(v float32) LinkEl {
@@ -3753,7 +4547,6 @@ type RepeatEl struct{ el El }
 func (c RepeatEl) asEl() El { return c.el }
 
 func Repeat(text string) RepeatEl {
-	use_repeat()
 	c := RepeatEl{el: newEl(cXTK_CTRL_REPEAT)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -3776,6 +4569,10 @@ func (c RepeatEl) Children(kids ...Child) RepeatEl {
 }
 func (c RepeatEl) Extend(kids []Child) RepeatEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c RepeatEl) ContextMenu(items ...Child) RepeatEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c RepeatEl) W(v float32) RepeatEl {
@@ -3888,7 +4685,6 @@ type ProgressringEl struct{ el El }
 func (c ProgressringEl) asEl() El { return c.el }
 
 func Progressring() ProgressringEl {
-	use_progressring()
 	c := ProgressringEl{el: newEl(cXTK_CTRL_PROGRESSRING)}
 	return c
 }
@@ -3910,6 +4706,10 @@ func (c ProgressringEl) Children(kids ...Child) ProgressringEl {
 }
 func (c ProgressringEl) Extend(kids []Child) ProgressringEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ProgressringEl) ContextMenu(items ...Child) ProgressringEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ProgressringEl) W(v float32) ProgressringEl {
@@ -4030,7 +4830,6 @@ type BadgeEl struct{ el El }
 func (c BadgeEl) asEl() El { return c.el }
 
 func Badge() BadgeEl {
-	use_badge()
 	c := BadgeEl{el: newEl(cXTK_CTRL_BADGE)}
 	return c
 }
@@ -4052,6 +4851,10 @@ func (c BadgeEl) Children(kids ...Child) BadgeEl {
 }
 func (c BadgeEl) Extend(kids []Child) BadgeEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c BadgeEl) ContextMenu(items ...Child) BadgeEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c BadgeEl) W(v float32) BadgeEl {
@@ -4164,7 +4967,6 @@ type TooltipEl struct{ el El }
 func (c TooltipEl) asEl() El { return c.el }
 
 func Tooltip() TooltipEl {
-	use_tooltip()
 	c := TooltipEl{el: newEl(cXTK_CTRL_TOOLTIP)}
 	return c
 }
@@ -4186,6 +4988,10 @@ func (c TooltipEl) Children(kids ...Child) TooltipEl {
 }
 func (c TooltipEl) Extend(kids []Child) TooltipEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TooltipEl) ContextMenu(items ...Child) TooltipEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TooltipEl) W(v float32) TooltipEl {
@@ -4294,7 +5100,6 @@ type FlyoutEl struct{ el El }
 func (c FlyoutEl) asEl() El { return c.el }
 
 func Flyout() FlyoutEl {
-	use_flyout()
 	c := FlyoutEl{el: newEl(cXTK_CTRL_FLYOUT)}
 	return c
 }
@@ -4316,6 +5121,10 @@ func (c FlyoutEl) Children(kids ...Child) FlyoutEl {
 }
 func (c FlyoutEl) Extend(kids []Child) FlyoutEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c FlyoutEl) ContextMenu(items ...Child) FlyoutEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c FlyoutEl) W(v float32) FlyoutEl {
@@ -4424,7 +5233,6 @@ type MenuflyEl struct{ el El }
 func (c MenuflyEl) asEl() El { return c.el }
 
 func Menufly() MenuflyEl {
-	use_menufly()
 	c := MenuflyEl{el: newEl(cXTK_CTRL_MENUFLY)}
 	return c
 }
@@ -4446,6 +5254,10 @@ func (c MenuflyEl) Children(kids ...Child) MenuflyEl {
 }
 func (c MenuflyEl) Extend(kids []Child) MenuflyEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c MenuflyEl) ContextMenu(items ...Child) MenuflyEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c MenuflyEl) W(v float32) MenuflyEl {
@@ -4554,7 +5366,6 @@ type DropdownEl struct{ el El }
 func (c DropdownEl) asEl() El { return c.el }
 
 func Dropdown(text string) DropdownEl {
-	use_dropdown()
 	c := DropdownEl{el: newEl(cXTK_CTRL_DROPDOWN)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -4577,6 +5388,10 @@ func (c DropdownEl) Children(kids ...Child) DropdownEl {
 }
 func (c DropdownEl) Extend(kids []Child) DropdownEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c DropdownEl) ContextMenu(items ...Child) DropdownEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c DropdownEl) W(v float32) DropdownEl {
@@ -4684,7 +5499,6 @@ func (c DropdownEl) OnKeyup(f func(KeyEvent) Msg) DropdownEl {
 	return c
 }
 func (c DropdownEl) Menu(items ...Child) DropdownEl {
-	use_menufly()
 	fly := newEl(cXTK_CTRL_MENUFLY)
 	for _, item := range items {
 		if item != nil {
@@ -4700,7 +5514,6 @@ type SplitEl struct{ el El }
 func (c SplitEl) asEl() El { return c.el }
 
 func Split(text string) SplitEl {
-	use_split()
 	c := SplitEl{el: newEl(cXTK_CTRL_SPLIT)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -4723,6 +5536,10 @@ func (c SplitEl) Children(kids ...Child) SplitEl {
 }
 func (c SplitEl) Extend(kids []Child) SplitEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SplitEl) ContextMenu(items ...Child) SplitEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SplitEl) W(v float32) SplitEl {
@@ -4830,7 +5647,6 @@ func (c SplitEl) OnKeyup(f func(KeyEvent) Msg) SplitEl {
 	return c
 }
 func (c SplitEl) Menu(items ...Child) SplitEl {
-	use_menufly()
 	fly := newEl(cXTK_CTRL_MENUFLY)
 	for _, item := range items {
 		if item != nil {
@@ -4846,7 +5662,6 @@ type ComboEl struct{ el El }
 func (c ComboEl) asEl() El { return c.el }
 
 func Combo(text string) ComboEl {
-	use_combo()
 	c := ComboEl{el: newEl(cXTK_CTRL_COMBO)}
 	c.el.setStr(cXTK_PROP_PLACEHOLDER, text)
 	return c
@@ -4869,6 +5684,10 @@ func (c ComboEl) Children(kids ...Child) ComboEl {
 }
 func (c ComboEl) Extend(kids []Child) ComboEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ComboEl) ContextMenu(items ...Child) ComboEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ComboEl) W(v float32) ComboEl {
@@ -4997,7 +5816,6 @@ type ExpanderEl struct{ el El }
 func (c ExpanderEl) asEl() El { return c.el }
 
 func Expander(text string) ExpanderEl {
-	use_expander()
 	c := ExpanderEl{el: newEl(cXTK_CTRL_EXPANDER)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -5020,6 +5838,10 @@ func (c ExpanderEl) Children(kids ...Child) ExpanderEl {
 }
 func (c ExpanderEl) Extend(kids []Child) ExpanderEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ExpanderEl) ContextMenu(items ...Child) ExpanderEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ExpanderEl) W(v float32) ExpanderEl {
@@ -5128,7 +5950,6 @@ type ExpheadEl struct{ el El }
 func (c ExpheadEl) asEl() El { return c.el }
 
 func Exphead() ExpheadEl {
-	use_exphead()
 	c := ExpheadEl{el: newEl(cXTK_CTRL_EXPHEAD)}
 	return c
 }
@@ -5150,6 +5971,10 @@ func (c ExpheadEl) Children(kids ...Child) ExpheadEl {
 }
 func (c ExpheadEl) Extend(kids []Child) ExpheadEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ExpheadEl) ContextMenu(items ...Child) ExpheadEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ExpheadEl) W(v float32) ExpheadEl {
@@ -5266,7 +6091,6 @@ type ExpbodyEl struct{ el El }
 func (c ExpbodyEl) asEl() El { return c.el }
 
 func Expbody() ExpbodyEl {
-	use_expbody()
 	c := ExpbodyEl{el: newEl(cXTK_CTRL_EXPBODY)}
 	return c
 }
@@ -5288,6 +6112,10 @@ func (c ExpbodyEl) Children(kids ...Child) ExpbodyEl {
 }
 func (c ExpbodyEl) Extend(kids []Child) ExpbodyEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ExpbodyEl) ContextMenu(items ...Child) ExpbodyEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ExpbodyEl) W(v float32) ExpbodyEl {
@@ -5492,7 +6320,6 @@ type InfobarEl struct{ el El }
 func (c InfobarEl) asEl() El { return c.el }
 
 func Infobar(text string) InfobarEl {
-	use_infobar()
 	c := InfobarEl{el: newEl(cXTK_CTRL_INFOBAR)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -5515,6 +6342,10 @@ func (c InfobarEl) Children(kids ...Child) InfobarEl {
 }
 func (c InfobarEl) Extend(kids []Child) InfobarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c InfobarEl) ContextMenu(items ...Child) InfobarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c InfobarEl) W(v float32) InfobarEl {
@@ -5627,7 +6458,6 @@ type DialogEl struct{ el El }
 func (c DialogEl) asEl() El { return c.el }
 
 func Dialog(text string) DialogEl {
-	use_dialog()
 	c := DialogEl{el: newEl(cXTK_CTRL_DIALOG)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -5650,6 +6480,10 @@ func (c DialogEl) Children(kids ...Child) DialogEl {
 }
 func (c DialogEl) Extend(kids []Child) DialogEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c DialogEl) ContextMenu(items ...Child) DialogEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c DialogEl) W(v float32) DialogEl {
@@ -5782,7 +6616,6 @@ type DialogbodyEl struct{ el El }
 func (c DialogbodyEl) asEl() El { return c.el }
 
 func Dialogbody() DialogbodyEl {
-	use_dialogbody()
 	c := DialogbodyEl{el: newEl(cXTK_CTRL_DIALOGBODY)}
 	return c
 }
@@ -5804,6 +6637,10 @@ func (c DialogbodyEl) Children(kids ...Child) DialogbodyEl {
 }
 func (c DialogbodyEl) Extend(kids []Child) DialogbodyEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c DialogbodyEl) ContextMenu(items ...Child) DialogbodyEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c DialogbodyEl) W(v float32) DialogbodyEl {
@@ -6008,7 +6845,6 @@ type MenubarEl struct{ el El }
 func (c MenubarEl) asEl() El { return c.el }
 
 func Menubar() MenubarEl {
-	use_menubar()
 	c := MenubarEl{el: newEl(cXTK_CTRL_MENUBAR)}
 	return c
 }
@@ -6030,6 +6866,10 @@ func (c MenubarEl) Children(kids ...Child) MenubarEl {
 }
 func (c MenubarEl) Extend(kids []Child) MenubarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c MenubarEl) ContextMenu(items ...Child) MenubarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c MenubarEl) W(v float32) MenubarEl {
@@ -6130,7 +6970,6 @@ type MenuitemEl struct{ el El }
 func (c MenuitemEl) asEl() El { return c.el }
 
 func Menuitem(text string) MenuitemEl {
-	use_menuitem()
 	c := MenuitemEl{el: newEl(cXTK_CTRL_MENUITEM)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -6153,6 +6992,10 @@ func (c MenuitemEl) Children(kids ...Child) MenuitemEl {
 }
 func (c MenuitemEl) Extend(kids []Child) MenuitemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c MenuitemEl) ContextMenu(items ...Child) MenuitemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c MenuitemEl) W(v float32) MenuitemEl {
@@ -6269,7 +7112,6 @@ type NavEl struct{ el El }
 func (c NavEl) asEl() El { return c.el }
 
 func Nav() NavEl {
-	use_nav()
 	c := NavEl{el: newEl(cXTK_CTRL_NAV)}
 	return c
 }
@@ -6291,6 +7133,10 @@ func (c NavEl) Children(kids ...Child) NavEl {
 }
 func (c NavEl) Extend(kids []Child) NavEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c NavEl) ContextMenu(items ...Child) NavEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c NavEl) W(v float32) NavEl {
@@ -6443,7 +7289,6 @@ type NavitemEl struct{ el El }
 func (c NavitemEl) asEl() El { return c.el }
 
 func Navitem(text string) NavitemEl {
-	use_navitem()
 	c := NavitemEl{el: newEl(cXTK_CTRL_NAVITEM)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -6466,6 +7311,10 @@ func (c NavitemEl) Children(kids ...Child) NavitemEl {
 }
 func (c NavitemEl) Extend(kids []Child) NavitemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c NavitemEl) ContextMenu(items ...Child) NavitemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c NavitemEl) W(v float32) NavitemEl {
@@ -6582,7 +7431,6 @@ type TabsEl struct{ el El }
 func (c TabsEl) asEl() El { return c.el }
 
 func Tabs() TabsEl {
-	use_tabs()
 	c := TabsEl{el: newEl(cXTK_CTRL_TABS)}
 	return c
 }
@@ -6604,6 +7452,10 @@ func (c TabsEl) Children(kids ...Child) TabsEl {
 }
 func (c TabsEl) Extend(kids []Child) TabsEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TabsEl) ContextMenu(items ...Child) TabsEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TabsEl) W(v float32) TabsEl {
@@ -6736,7 +7588,6 @@ type TabitemEl struct{ el El }
 func (c TabitemEl) asEl() El { return c.el }
 
 func Tabitem(text string) TabitemEl {
-	use_tabitem()
 	c := TabitemEl{el: newEl(cXTK_CTRL_TABITEM)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -6759,6 +7610,10 @@ func (c TabitemEl) Children(kids ...Child) TabitemEl {
 }
 func (c TabitemEl) Extend(kids []Child) TabitemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TabitemEl) ContextMenu(items ...Child) TabitemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TabitemEl) W(v float32) TabitemEl {
@@ -6875,7 +7730,6 @@ type ListitemEl struct{ el El }
 func (c ListitemEl) asEl() El { return c.el }
 
 func Listitem() ListitemEl {
-	use_listitem()
 	c := ListitemEl{el: newEl(cXTK_CTRL_LISTITEM)}
 	return c
 }
@@ -6897,6 +7751,10 @@ func (c ListitemEl) Children(kids ...Child) ListitemEl {
 }
 func (c ListitemEl) Extend(kids []Child) ListitemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ListitemEl) ContextMenu(items ...Child) ListitemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ListitemEl) W(v float32) ListitemEl {
@@ -7017,7 +7875,6 @@ type ListboxEl struct{ el El }
 func (c ListboxEl) asEl() El { return c.el }
 
 func Listbox() ListboxEl {
-	use_listbox()
 	c := ListboxEl{el: newEl(cXTK_CTRL_LISTBOX)}
 	return c
 }
@@ -7039,6 +7896,10 @@ func (c ListboxEl) Children(kids ...Child) ListboxEl {
 }
 func (c ListboxEl) Extend(kids []Child) ListboxEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ListboxEl) ContextMenu(items ...Child) ListboxEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ListboxEl) W(v float32) ListboxEl {
@@ -7117,6 +7978,18 @@ func (c ListboxEl) Rectsel(v bool) ListboxEl {
 	c.el.setBool(cXTK_PROP_RECTANGLE_SELECTION, v)
 	return c
 }
+func (c ListboxEl) Contentw(v float32) ListboxEl {
+	c.el.setF32(cXTK_PROP_CONTENT_WIDTH, v)
+	return c
+}
+func (c ListboxEl) X(v float32) ListboxEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
+func (c ListboxEl) Y(v float32) ListboxEl {
+	c.el.setF32(cXTK_PROP_SCROLL_Y, v)
+	return c
+}
 func (c ListboxEl) Tabstop(v bool) ListboxEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -7127,6 +8000,10 @@ func (c ListboxEl) Tabindex(v int) ListboxEl {
 }
 func (c ListboxEl) Tabnav(v TabNav) ListboxEl {
 	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c ListboxEl) Selranges(v []SelRange) ListboxEl {
+	c.el.setSelRanges(cXTK_PROP_SELECTED_RANGES, v)
 	return c
 }
 func (c ListboxEl) M(v float32) ListboxEl {
@@ -7161,8 +8038,16 @@ func (c ListboxEl) OnSelect(f func(int) Msg) ListboxEl {
 	c.el.onI32(cXTK_EVENT_SELECT, f)
 	return c
 }
+func (c ListboxEl) OnSelectranges(f func([]SelRange, int) Msg) ListboxEl {
+	c.el.onRanges(cXTK_EVENT_SELECT_RANGES, f)
+	return c
+}
 func (c ListboxEl) OnInvoke(f func(int) Msg) ListboxEl {
 	c.el.onI32(cXTK_EVENT_INVOKE, f)
+	return c
+}
+func (c ListboxEl) OnScroll(f func(ScrollPos) Msg) ListboxEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
 	return c
 }
 func (c ListboxEl) OnKeydown(f func(KeyEvent) Msg) ListboxEl {
@@ -7191,7 +8076,6 @@ type GridviewEl struct{ el El }
 func (c GridviewEl) asEl() El { return c.el }
 
 func Gridview() GridviewEl {
-	use_gridview()
 	c := GridviewEl{el: newEl(cXTK_CTRL_GRIDVIEW)}
 	return c
 }
@@ -7213,6 +8097,10 @@ func (c GridviewEl) Children(kids ...Child) GridviewEl {
 }
 func (c GridviewEl) Extend(kids []Child) GridviewEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c GridviewEl) ContextMenu(items ...Child) GridviewEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c GridviewEl) W(v float32) GridviewEl {
@@ -7291,6 +8179,18 @@ func (c GridviewEl) Rectsel(v bool) GridviewEl {
 	c.el.setBool(cXTK_PROP_RECTANGLE_SELECTION, v)
 	return c
 }
+func (c GridviewEl) Contentw(v float32) GridviewEl {
+	c.el.setF32(cXTK_PROP_CONTENT_WIDTH, v)
+	return c
+}
+func (c GridviewEl) X(v float32) GridviewEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
+func (c GridviewEl) Y(v float32) GridviewEl {
+	c.el.setF32(cXTK_PROP_SCROLL_Y, v)
+	return c
+}
 func (c GridviewEl) Tabstop(v bool) GridviewEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -7301,6 +8201,10 @@ func (c GridviewEl) Tabindex(v int) GridviewEl {
 }
 func (c GridviewEl) Tabnav(v TabNav) GridviewEl {
 	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c GridviewEl) Selranges(v []SelRange) GridviewEl {
+	c.el.setSelRanges(cXTK_PROP_SELECTED_RANGES, v)
 	return c
 }
 func (c GridviewEl) M(v float32) GridviewEl {
@@ -7335,8 +8239,16 @@ func (c GridviewEl) OnSelect(f func(int) Msg) GridviewEl {
 	c.el.onI32(cXTK_EVENT_SELECT, f)
 	return c
 }
+func (c GridviewEl) OnSelectranges(f func([]SelRange, int) Msg) GridviewEl {
+	c.el.onRanges(cXTK_EVENT_SELECT_RANGES, f)
+	return c
+}
 func (c GridviewEl) OnInvoke(f func(int) Msg) GridviewEl {
 	c.el.onI32(cXTK_EVENT_INVOKE, f)
+	return c
+}
+func (c GridviewEl) OnScroll(f func(ScrollPos) Msg) GridviewEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
 	return c
 }
 func (c GridviewEl) OnKeydown(f func(KeyEvent) Msg) GridviewEl {
@@ -7365,7 +8277,6 @@ type RepeaterEl struct{ el El }
 func (c RepeaterEl) asEl() El { return c.el }
 
 func Repeater() RepeaterEl {
-	use_repeater()
 	c := RepeaterEl{el: newEl(cXTK_CTRL_REPEATER)}
 	return c
 }
@@ -7387,6 +8298,10 @@ func (c RepeaterEl) Children(kids ...Child) RepeaterEl {
 }
 func (c RepeaterEl) Extend(kids []Child) RepeaterEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c RepeaterEl) ContextMenu(items ...Child) RepeaterEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c RepeaterEl) W(v float32) RepeaterEl {
@@ -7465,6 +8380,18 @@ func (c RepeaterEl) Rectsel(v bool) RepeaterEl {
 	c.el.setBool(cXTK_PROP_RECTANGLE_SELECTION, v)
 	return c
 }
+func (c RepeaterEl) Contentw(v float32) RepeaterEl {
+	c.el.setF32(cXTK_PROP_CONTENT_WIDTH, v)
+	return c
+}
+func (c RepeaterEl) X(v float32) RepeaterEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
+func (c RepeaterEl) Y(v float32) RepeaterEl {
+	c.el.setF32(cXTK_PROP_SCROLL_Y, v)
+	return c
+}
 func (c RepeaterEl) Tabstop(v bool) RepeaterEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -7505,6 +8432,10 @@ func (c RepeaterEl) A11y(a A11y) RepeaterEl {
 	c.el.a11y(a)
 	return c
 }
+func (c RepeaterEl) OnScroll(f func(ScrollPos) Msg) RepeaterEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
+	return c
+}
 func (c RepeaterEl) OnKeydown(f func(KeyEvent) Msg) RepeaterEl {
 	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
 	return c
@@ -7527,7 +8458,6 @@ type ItemsviewEl struct{ el El }
 func (c ItemsviewEl) asEl() El { return c.el }
 
 func Itemsview() ItemsviewEl {
-	use_itemsview()
 	c := ItemsviewEl{el: newEl(cXTK_CTRL_ITEMSVIEW)}
 	return c
 }
@@ -7549,6 +8479,10 @@ func (c ItemsviewEl) Children(kids ...Child) ItemsviewEl {
 }
 func (c ItemsviewEl) Extend(kids []Child) ItemsviewEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ItemsviewEl) ContextMenu(items ...Child) ItemsviewEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ItemsviewEl) W(v float32) ItemsviewEl {
@@ -7631,6 +8565,18 @@ func (c ItemsviewEl) Gap(v float32) ItemsviewEl {
 	c.el.setF32(cXTK_PROP_GAP, v)
 	return c
 }
+func (c ItemsviewEl) Contentw(v float32) ItemsviewEl {
+	c.el.setF32(cXTK_PROP_CONTENT_WIDTH, v)
+	return c
+}
+func (c ItemsviewEl) X(v float32) ItemsviewEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
+func (c ItemsviewEl) Y(v float32) ItemsviewEl {
+	c.el.setF32(cXTK_PROP_SCROLL_Y, v)
+	return c
+}
 func (c ItemsviewEl) Tabstop(v bool) ItemsviewEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -7641,6 +8587,10 @@ func (c ItemsviewEl) Tabindex(v int) ItemsviewEl {
 }
 func (c ItemsviewEl) Tabnav(v TabNav) ItemsviewEl {
 	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c ItemsviewEl) Selranges(v []SelRange) ItemsviewEl {
+	c.el.setSelRanges(cXTK_PROP_SELECTED_RANGES, v)
 	return c
 }
 func (c ItemsviewEl) M(v float32) ItemsviewEl {
@@ -7675,8 +8625,16 @@ func (c ItemsviewEl) OnSelect(f func(int) Msg) ItemsviewEl {
 	c.el.onI32(cXTK_EVENT_SELECT, f)
 	return c
 }
+func (c ItemsviewEl) OnSelectranges(f func([]SelRange, int) Msg) ItemsviewEl {
+	c.el.onRanges(cXTK_EVENT_SELECT_RANGES, f)
+	return c
+}
 func (c ItemsviewEl) OnInvoke(f func(int) Msg) ItemsviewEl {
 	c.el.onI32(cXTK_EVENT_INVOKE, f)
+	return c
+}
+func (c ItemsviewEl) OnScroll(f func(ScrollPos) Msg) ItemsviewEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
 	return c
 }
 func (c ItemsviewEl) OnKeydown(f func(KeyEvent) Msg) ItemsviewEl {
@@ -7701,7 +8659,6 @@ type FlipEl struct{ el El }
 func (c FlipEl) asEl() El { return c.el }
 
 func Flip() FlipEl {
-	use_flip()
 	c := FlipEl{el: newEl(cXTK_CTRL_FLIP)}
 	return c
 }
@@ -7723,6 +8680,10 @@ func (c FlipEl) Children(kids ...Child) FlipEl {
 }
 func (c FlipEl) Extend(kids []Child) FlipEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c FlipEl) ContextMenu(items ...Child) FlipEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c FlipEl) W(v float32) FlipEl {
@@ -7835,7 +8796,6 @@ type PipsEl struct{ el El }
 func (c PipsEl) asEl() El { return c.el }
 
 func Pips() PipsEl {
-	use_pips()
 	c := PipsEl{el: newEl(cXTK_CTRL_PIPS)}
 	return c
 }
@@ -7857,6 +8817,10 @@ func (c PipsEl) Children(kids ...Child) PipsEl {
 }
 func (c PipsEl) Extend(kids []Child) PipsEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c PipsEl) ContextMenu(items ...Child) PipsEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c PipsEl) W(v float32) PipsEl {
@@ -7981,7 +8945,6 @@ type SuggestEl struct{ el El }
 func (c SuggestEl) asEl() El { return c.el }
 
 func Suggest(text string) SuggestEl {
-	use_suggest()
 	c := SuggestEl{el: newEl(cXTK_CTRL_SUGGEST)}
 	c.el.setStr(cXTK_PROP_PLACEHOLDER, text)
 	return c
@@ -8004,6 +8967,10 @@ func (c SuggestEl) Children(kids ...Child) SuggestEl {
 }
 func (c SuggestEl) Extend(kids []Child) SuggestEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SuggestEl) ContextMenu(items ...Child) SuggestEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SuggestEl) W(v float32) SuggestEl {
@@ -8128,7 +9095,6 @@ type TogglesplitEl struct{ el El }
 func (c TogglesplitEl) asEl() El { return c.el }
 
 func Togglesplit(text string) TogglesplitEl {
-	use_togglesplit()
 	c := TogglesplitEl{el: newEl(cXTK_CTRL_TOGGLESPLIT)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -8151,6 +9117,10 @@ func (c TogglesplitEl) Children(kids ...Child) TogglesplitEl {
 }
 func (c TogglesplitEl) Extend(kids []Child) TogglesplitEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TogglesplitEl) ContextMenu(items ...Child) TogglesplitEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TogglesplitEl) W(v float32) TogglesplitEl {
@@ -8262,7 +9232,6 @@ func (c TogglesplitEl) OnKeyup(f func(KeyEvent) Msg) TogglesplitEl {
 	return c
 }
 func (c TogglesplitEl) Menu(items ...Child) TogglesplitEl {
-	use_menufly()
 	fly := newEl(cXTK_CTRL_MENUFLY)
 	for _, item := range items {
 		if item != nil {
@@ -8278,7 +9247,6 @@ type RadiogroupEl struct{ el El }
 func (c RadiogroupEl) asEl() El { return c.el }
 
 func Radiogroup() RadiogroupEl {
-	use_radiogroup()
 	c := RadiogroupEl{el: newEl(cXTK_CTRL_RADIOGROUP)}
 	return c
 }
@@ -8300,6 +9268,10 @@ func (c RadiogroupEl) Children(kids ...Child) RadiogroupEl {
 }
 func (c RadiogroupEl) Extend(kids []Child) RadiogroupEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c RadiogroupEl) ContextMenu(items ...Child) RadiogroupEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c RadiogroupEl) W(v float32) RadiogroupEl {
@@ -8415,7 +9387,6 @@ func (c RadiogroupEl) OnKeyup(f func(KeyEvent) Msg) RadiogroupEl {
 	return c
 }
 func (c RadiogroupEl) Header(text string) RadiogroupEl {
-	use_text()
 	t := newEl(cXTK_CTRL_TEXT)
 	t.setStr(cXTK_PROP_TEXT, text)
 	c.el.kid(t.id)
@@ -8423,7 +9394,6 @@ func (c RadiogroupEl) Header(text string) RadiogroupEl {
 }
 func (c RadiogroupEl) Items(items []string) RadiogroupEl {
 	for _, label := range items {
-		use_radio()
 		r := newEl(cXTK_CTRL_RADIO)
 		r.setStr(cXTK_PROP_TEXT, label)
 		c.el.kid(r.id)
@@ -8436,7 +9406,6 @@ type RatingEl struct{ el El }
 func (c RatingEl) asEl() El { return c.el }
 
 func Rating() RatingEl {
-	use_rating()
 	c := RatingEl{el: newEl(cXTK_CTRL_RATING)}
 	return c
 }
@@ -8458,6 +9427,10 @@ func (c RatingEl) Children(kids ...Child) RatingEl {
 }
 func (c RatingEl) Extend(kids []Child) RatingEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c RatingEl) ContextMenu(items ...Child) RatingEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c RatingEl) W(v float32) RatingEl {
@@ -8594,7 +9567,6 @@ type SelectorEl struct{ el El }
 func (c SelectorEl) asEl() El { return c.el }
 
 func Selector() SelectorEl {
-	use_selector()
 	c := SelectorEl{el: newEl(cXTK_CTRL_SELECTOR)}
 	return c
 }
@@ -8616,6 +9588,10 @@ func (c SelectorEl) Children(kids ...Child) SelectorEl {
 }
 func (c SelectorEl) Extend(kids []Child) SelectorEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SelectorEl) ContextMenu(items ...Child) SelectorEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SelectorEl) W(v float32) SelectorEl {
@@ -8736,7 +9712,6 @@ type SelectoritemEl struct{ el El }
 func (c SelectoritemEl) asEl() El { return c.el }
 
 func Selectoritem(text string) SelectoritemEl {
-	use_selectoritem()
 	c := SelectoritemEl{el: newEl(cXTK_CTRL_SELECTORITEM)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -8759,6 +9734,10 @@ func (c SelectoritemEl) Children(kids ...Child) SelectoritemEl {
 }
 func (c SelectoritemEl) Extend(kids []Child) SelectoritemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SelectoritemEl) ContextMenu(items ...Child) SelectoritemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SelectoritemEl) W(v float32) SelectoritemEl {
@@ -8875,7 +9854,6 @@ type BreadcrumbEl struct{ el El }
 func (c BreadcrumbEl) asEl() El { return c.el }
 
 func Breadcrumb() BreadcrumbEl {
-	use_breadcrumb()
 	c := BreadcrumbEl{el: newEl(cXTK_CTRL_BREADCRUMB)}
 	return c
 }
@@ -8897,6 +9875,10 @@ func (c BreadcrumbEl) Children(kids ...Child) BreadcrumbEl {
 }
 func (c BreadcrumbEl) Extend(kids []Child) BreadcrumbEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c BreadcrumbEl) ContextMenu(items ...Child) BreadcrumbEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c BreadcrumbEl) W(v float32) BreadcrumbEl {
@@ -9017,7 +9999,6 @@ type CrumbEl struct{ el El }
 func (c CrumbEl) asEl() El { return c.el }
 
 func Crumb(text string) CrumbEl {
-	use_crumb()
 	c := CrumbEl{el: newEl(cXTK_CTRL_CRUMB)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -9040,6 +10021,10 @@ func (c CrumbEl) Children(kids ...Child) CrumbEl {
 }
 func (c CrumbEl) Extend(kids []Child) CrumbEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c CrumbEl) ContextMenu(items ...Child) CrumbEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c CrumbEl) W(v float32) CrumbEl {
@@ -9156,7 +10141,6 @@ type TeachtipEl struct{ el El }
 func (c TeachtipEl) asEl() El { return c.el }
 
 func Teachtip(text string) TeachtipEl {
-	use_teachtip()
 	c := TeachtipEl{el: newEl(cXTK_CTRL_TEACHTIP)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -9179,6 +10163,10 @@ func (c TeachtipEl) Children(kids ...Child) TeachtipEl {
 }
 func (c TeachtipEl) Extend(kids []Child) TeachtipEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TeachtipEl) ContextMenu(items ...Child) TeachtipEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TeachtipEl) W(v float32) TeachtipEl {
@@ -9331,7 +10319,6 @@ type TreeEl struct{ el El }
 func (c TreeEl) asEl() El { return c.el }
 
 func Tree() TreeEl {
-	use_tree()
 	c := TreeEl{el: newEl(cXTK_CTRL_TREE)}
 	return c
 }
@@ -9353,6 +10340,10 @@ func (c TreeEl) Children(kids ...Child) TreeEl {
 }
 func (c TreeEl) Extend(kids []Child) TreeEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TreeEl) ContextMenu(items ...Child) TreeEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TreeEl) W(v float32) TreeEl {
@@ -9485,7 +10476,6 @@ type TreeitemEl struct{ el El }
 func (c TreeitemEl) asEl() El { return c.el }
 
 func Treeitem(text string) TreeitemEl {
-	use_treeitem()
 	c := TreeitemEl{el: newEl(cXTK_CTRL_TREEITEM)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -9508,6 +10498,10 @@ func (c TreeitemEl) Children(kids ...Child) TreeitemEl {
 }
 func (c TreeitemEl) Extend(kids []Child) TreeitemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TreeitemEl) ContextMenu(items ...Child) TreeitemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TreeitemEl) W(v float32) TreeitemEl {
@@ -9628,7 +10622,6 @@ type RefreshEl struct{ el El }
 func (c RefreshEl) asEl() El { return c.el }
 
 func Refresh() RefreshEl {
-	use_refresh()
 	c := RefreshEl{el: newEl(cXTK_CTRL_REFRESH)}
 	return c
 }
@@ -9650,6 +10643,10 @@ func (c RefreshEl) Children(kids ...Child) RefreshEl {
 }
 func (c RefreshEl) Extend(kids []Child) RefreshEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c RefreshEl) ContextMenu(items ...Child) RefreshEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c RefreshEl) W(v float32) RefreshEl {
@@ -9766,7 +10763,6 @@ type AvatarEl struct{ el El }
 func (c AvatarEl) asEl() El { return c.el }
 
 func Avatar() AvatarEl {
-	use_avatar()
 	c := AvatarEl{el: newEl(cXTK_CTRL_AVATAR)}
 	return c
 }
@@ -9788,6 +10784,10 @@ func (c AvatarEl) Children(kids ...Child) AvatarEl {
 }
 func (c AvatarEl) Extend(kids []Child) AvatarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c AvatarEl) ContextMenu(items ...Child) AvatarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c AvatarEl) W(v float32) AvatarEl {
@@ -9924,7 +10924,6 @@ type PagerEl struct{ el El }
 func (c PagerEl) asEl() El { return c.el }
 
 func Pager() PagerEl {
-	use_pager()
 	c := PagerEl{el: newEl(cXTK_CTRL_PAGER)}
 	return c
 }
@@ -9946,6 +10945,10 @@ func (c PagerEl) Children(kids ...Child) PagerEl {
 }
 func (c PagerEl) Extend(kids []Child) PagerEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c PagerEl) ContextMenu(items ...Child) PagerEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c PagerEl) W(v float32) PagerEl {
@@ -10094,7 +11097,6 @@ type SplitviewEl struct{ el El }
 func (c SplitviewEl) asEl() El { return c.el }
 
 func Splitview() SplitviewEl {
-	use_splitview()
 	c := SplitviewEl{el: newEl(cXTK_CTRL_SPLITVIEW)}
 	return c
 }
@@ -10116,6 +11118,10 @@ func (c SplitviewEl) Children(kids ...Child) SplitviewEl {
 }
 func (c SplitviewEl) Extend(kids []Child) SplitviewEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SplitviewEl) ContextMenu(items ...Child) SplitviewEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SplitviewEl) W(v float32) SplitviewEl {
@@ -10292,7 +11298,6 @@ type SplitpaneEl struct{ el El }
 func (c SplitpaneEl) asEl() El { return c.el }
 
 func Splitpane() SplitpaneEl {
-	use_splitpane()
 	c := SplitpaneEl{el: newEl(cXTK_CTRL_SPLITPANE)}
 	return c
 }
@@ -10314,6 +11319,10 @@ func (c SplitpaneEl) Children(kids ...Child) SplitpaneEl {
 }
 func (c SplitpaneEl) Extend(kids []Child) SplitpaneEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SplitpaneEl) ContextMenu(items ...Child) SplitpaneEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SplitpaneEl) W(v float32) SplitpaneEl {
@@ -10518,7 +11527,6 @@ type SplitbodyEl struct{ el El }
 func (c SplitbodyEl) asEl() El { return c.el }
 
 func Splitbody() SplitbodyEl {
-	use_splitbody()
 	c := SplitbodyEl{el: newEl(cXTK_CTRL_SPLITBODY)}
 	return c
 }
@@ -10540,6 +11548,10 @@ func (c SplitbodyEl) Children(kids ...Child) SplitbodyEl {
 }
 func (c SplitbodyEl) Extend(kids []Child) SplitbodyEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c SplitbodyEl) ContextMenu(items ...Child) SplitbodyEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c SplitbodyEl) W(v float32) SplitbodyEl {
@@ -10744,7 +11756,6 @@ type TitlebarEl struct{ el El }
 func (c TitlebarEl) asEl() El { return c.el }
 
 func Titlebar(text string) TitlebarEl {
-	use_titlebar()
 	c := TitlebarEl{el: newEl(cXTK_CTRL_TITLEBAR)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -10767,6 +11778,10 @@ func (c TitlebarEl) Children(kids ...Child) TitlebarEl {
 }
 func (c TitlebarEl) Extend(kids []Child) TitlebarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TitlebarEl) ContextMenu(items ...Child) TitlebarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TitlebarEl) W(v float32) TitlebarEl {
@@ -10903,7 +11918,6 @@ type ScrollbarEl struct{ el El }
 func (c ScrollbarEl) asEl() El { return c.el }
 
 func Scrollbar() ScrollbarEl {
-	use_scrollbar()
 	c := ScrollbarEl{el: newEl(cXTK_CTRL_SCROLLBAR)}
 	return c
 }
@@ -10925,6 +11939,10 @@ func (c ScrollbarEl) Children(kids ...Child) ScrollbarEl {
 }
 func (c ScrollbarEl) Extend(kids []Child) ScrollbarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ScrollbarEl) ContextMenu(items ...Child) ScrollbarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ScrollbarEl) W(v float32) ScrollbarEl {
@@ -11061,7 +12079,6 @@ type LoopingEl struct{ el El }
 func (c LoopingEl) asEl() El { return c.el }
 
 func Looping() LoopingEl {
-	use_looping()
 	c := LoopingEl{el: newEl(cXTK_CTRL_LOOPING)}
 	return c
 }
@@ -11083,6 +12100,10 @@ func (c LoopingEl) Children(kids ...Child) LoopingEl {
 }
 func (c LoopingEl) Extend(kids []Child) LoopingEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c LoopingEl) ContextMenu(items ...Child) LoopingEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c LoopingEl) W(v float32) LoopingEl {
@@ -11215,7 +12236,6 @@ type DatepickerEl struct{ el El }
 func (c DatepickerEl) asEl() El { return c.el }
 
 func Datepicker() DatepickerEl {
-	use_datepicker()
 	c := DatepickerEl{el: newEl(cXTK_CTRL_DATEPICKER)}
 	return c
 }
@@ -11237,6 +12257,10 @@ func (c DatepickerEl) Children(kids ...Child) DatepickerEl {
 }
 func (c DatepickerEl) Extend(kids []Child) DatepickerEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c DatepickerEl) ContextMenu(items ...Child) DatepickerEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c DatepickerEl) W(v float32) DatepickerEl {
@@ -11357,7 +12381,6 @@ type TimepickerEl struct{ el El }
 func (c TimepickerEl) asEl() El { return c.el }
 
 func Timepicker() TimepickerEl {
-	use_timepicker()
 	c := TimepickerEl{el: newEl(cXTK_CTRL_TIMEPICKER)}
 	return c
 }
@@ -11379,6 +12402,10 @@ func (c TimepickerEl) Children(kids ...Child) TimepickerEl {
 }
 func (c TimepickerEl) Extend(kids []Child) TimepickerEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c TimepickerEl) ContextMenu(items ...Child) TimepickerEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c TimepickerEl) W(v float32) TimepickerEl {
@@ -11499,7 +12526,6 @@ type CalendarEl struct{ el El }
 func (c CalendarEl) asEl() El { return c.el }
 
 func Calendar() CalendarEl {
-	use_calendar()
 	c := CalendarEl{el: newEl(cXTK_CTRL_CALENDAR)}
 	return c
 }
@@ -11521,6 +12547,10 @@ func (c CalendarEl) Children(kids ...Child) CalendarEl {
 }
 func (c CalendarEl) Extend(kids []Child) CalendarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c CalendarEl) ContextMenu(items ...Child) CalendarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c CalendarEl) W(v float32) CalendarEl {
@@ -11645,7 +12675,6 @@ type ColorpickerEl struct{ el El }
 func (c ColorpickerEl) asEl() El { return c.el }
 
 func Colorpicker() ColorpickerEl {
-	use_colorpicker()
 	c := ColorpickerEl{el: newEl(cXTK_CTRL_COLORPICKER)}
 	return c
 }
@@ -11667,6 +12696,10 @@ func (c ColorpickerEl) Children(kids ...Child) ColorpickerEl {
 }
 func (c ColorpickerEl) Extend(kids []Child) ColorpickerEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ColorpickerEl) ContextMenu(items ...Child) ColorpickerEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ColorpickerEl) W(v float32) ColorpickerEl {
@@ -11787,7 +12820,6 @@ type ColheaderEl struct{ el El }
 func (c ColheaderEl) asEl() El { return c.el }
 
 func Colheader() ColheaderEl {
-	use_colheader()
 	c := ColheaderEl{el: newEl(cXTK_CTRL_COLHEADER)}
 	return c
 }
@@ -11809,6 +12841,10 @@ func (c ColheaderEl) Children(kids ...Child) ColheaderEl {
 }
 func (c ColheaderEl) Extend(kids []Child) ColheaderEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ColheaderEl) ContextMenu(items ...Child) ColheaderEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ColheaderEl) W(v float32) ColheaderEl {
@@ -11855,6 +12891,10 @@ func (c ColheaderEl) Lang(v string) ColheaderEl {
 	c.el.setStr(cXTK_PROP_LANG, v)
 	return c
 }
+func (c ColheaderEl) X(v float32) ColheaderEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
 func (c ColheaderEl) Tabstop(v bool) ColheaderEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -11895,6 +12935,10 @@ func (c ColheaderEl) A11y(a A11y) ColheaderEl {
 	c.el.a11y(a)
 	return c
 }
+func (c ColheaderEl) OnScroll(f func(ScrollPos) Msg) ColheaderEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
+	return c
+}
 func (c ColheaderEl) OnKeydown(f func(KeyEvent) Msg) ColheaderEl {
 	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
 	return c
@@ -11909,7 +12953,6 @@ type ColitemEl struct{ el El }
 func (c ColitemEl) asEl() El { return c.el }
 
 func Colitem(text string) ColitemEl {
-	use_colitem()
 	c := ColitemEl{el: newEl(cXTK_CTRL_COLITEM)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -11932,6 +12975,10 @@ func (c ColitemEl) Children(kids ...Child) ColitemEl {
 }
 func (c ColitemEl) Extend(kids []Child) ColitemEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c ColitemEl) ContextMenu(items ...Child) ColitemEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c ColitemEl) W(v float32) ColitemEl {
@@ -12016,7 +13063,6 @@ type CommandbarEl struct{ el El }
 func (c CommandbarEl) asEl() El { return c.el }
 
 func Commandbar() CommandbarEl {
-	use_commandbar()
 	c := CommandbarEl{el: newEl(cXTK_CTRL_COMMANDBAR)}
 	return c
 }
@@ -12038,6 +13084,10 @@ func (c CommandbarEl) Children(kids ...Child) CommandbarEl {
 }
 func (c CommandbarEl) Extend(kids []Child) CommandbarEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c CommandbarEl) ContextMenu(items ...Child) CommandbarEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c CommandbarEl) W(v float32) CommandbarEl {
@@ -12166,7 +13216,6 @@ type AppbarbuttonEl struct{ el El }
 func (c AppbarbuttonEl) asEl() El { return c.el }
 
 func Appbarbutton(text string) AppbarbuttonEl {
-	use_appbarbutton()
 	c := AppbarbuttonEl{el: newEl(cXTK_CTRL_APPBARBUTTON)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -12189,6 +13238,10 @@ func (c AppbarbuttonEl) Children(kids ...Child) AppbarbuttonEl {
 }
 func (c AppbarbuttonEl) Extend(kids []Child) AppbarbuttonEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c AppbarbuttonEl) ContextMenu(items ...Child) AppbarbuttonEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c AppbarbuttonEl) W(v float32) AppbarbuttonEl {
@@ -12313,7 +13366,6 @@ type AppbartoggleEl struct{ el El }
 func (c AppbartoggleEl) asEl() El { return c.el }
 
 func Appbartoggle(text string) AppbartoggleEl {
-	use_appbartoggle()
 	c := AppbartoggleEl{el: newEl(cXTK_CTRL_APPBARTOGGLE)}
 	c.el.setStr(cXTK_PROP_TEXT, text)
 	return c
@@ -12336,6 +13388,10 @@ func (c AppbartoggleEl) Children(kids ...Child) AppbartoggleEl {
 }
 func (c AppbartoggleEl) Extend(kids []Child) AppbartoggleEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c AppbartoggleEl) ContextMenu(items ...Child) AppbartoggleEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c AppbartoggleEl) W(v float32) AppbartoggleEl {
@@ -12464,7 +13520,6 @@ type AppbarsepEl struct{ el El }
 func (c AppbarsepEl) asEl() El { return c.el }
 
 func Appbarsep() AppbarsepEl {
-	use_appbarsep()
 	c := AppbarsepEl{el: newEl(cXTK_CTRL_APPBARSEP)}
 	return c
 }
@@ -12486,6 +13541,10 @@ func (c AppbarsepEl) Children(kids ...Child) AppbarsepEl {
 }
 func (c AppbarsepEl) Extend(kids []Child) AppbarsepEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c AppbarsepEl) ContextMenu(items ...Child) AppbarsepEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c AppbarsepEl) W(v float32) AppbarsepEl {
@@ -12590,7 +13649,6 @@ type GroupheaderEl struct{ el El }
 func (c GroupheaderEl) asEl() El { return c.el }
 
 func Groupheader() GroupheaderEl {
-	use_groupheader()
 	c := GroupheaderEl{el: newEl(cXTK_CTRL_GROUPHEADER)}
 	return c
 }
@@ -12612,6 +13670,10 @@ func (c GroupheaderEl) Children(kids ...Child) GroupheaderEl {
 }
 func (c GroupheaderEl) Extend(kids []Child) GroupheaderEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c GroupheaderEl) ContextMenu(items ...Child) GroupheaderEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c GroupheaderEl) W(v float32) GroupheaderEl {
@@ -12712,7 +13774,6 @@ type NavslotEl struct{ el El }
 func (c NavslotEl) asEl() El { return c.el }
 
 func Navslot() NavslotEl {
-	use_navslot()
 	c := NavslotEl{el: newEl(cXTK_CTRL_NAVSLOT)}
 	return c
 }
@@ -12734,6 +13795,10 @@ func (c NavslotEl) Children(kids ...Child) NavslotEl {
 }
 func (c NavslotEl) Extend(kids []Child) NavslotEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c NavslotEl) ContextMenu(items ...Child) NavslotEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c NavslotEl) W(v float32) NavslotEl {
@@ -12790,7 +13855,6 @@ type FrameEl struct{ el El }
 func (c FrameEl) asEl() El { return c.el }
 
 func Frame() FrameEl {
-	use_frame()
 	c := FrameEl{el: newEl(cXTK_CTRL_FRAME)}
 	return c
 }
@@ -12812,6 +13876,10 @@ func (c FrameEl) Children(kids ...Child) FrameEl {
 }
 func (c FrameEl) Extend(kids []Child) FrameEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c FrameEl) ContextMenu(items ...Child) FrameEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c FrameEl) W(v float32) FrameEl {
@@ -12872,7 +13940,6 @@ type FonticonEl struct{ el El }
 func (c FonticonEl) asEl() El { return c.el }
 
 func Fonticon(text string) FonticonEl {
-	use_fonticon()
 	c := FonticonEl{el: newEl(cXTK_CTRL_FONTICON)}
 	c.el.setStr(cXTK_PROP_ICON, text)
 	return c
@@ -12895,6 +13962,10 @@ func (c FonticonEl) Children(kids ...Child) FonticonEl {
 }
 func (c FonticonEl) Extend(kids []Child) FonticonEl {
 	c.el.attach(kids...)
+	return c
+}
+func (c FonticonEl) ContextMenu(items ...Child) FonticonEl {
+	c.el.ContextMenu(items...)
 	return c
 }
 func (c FonticonEl) W(v float32) FonticonEl {
@@ -13006,8 +14077,1088 @@ func (c FonticonEl) OnKeyup(f func(KeyEvent) Msg) FonticonEl {
 	return c
 }
 
+type RectangleEl struct{ el El }
+
+func (c RectangleEl) asEl() El { return c.el }
+
+func Rectangle() RectangleEl {
+	c := RectangleEl{el: newEl(cXTK_CTRL_RECTANGLE)}
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, cXTK_STRETCH_FILL)
+	return c
+}
+func (c RectangleEl) Key(key any) RectangleEl {
+	c.el.key(hashAny(key))
+	return c
+}
+func (c RectangleEl) Focus(token any) RectangleEl {
+	c.el.focus(hashAny(token))
+	return c
+}
+func (c RectangleEl) Child(kids ...Child) RectangleEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c RectangleEl) Children(kids ...Child) RectangleEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c RectangleEl) Extend(kids []Child) RectangleEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c RectangleEl) ContextMenu(items ...Child) RectangleEl {
+	c.el.ContextMenu(items...)
+	return c
+}
+func (c RectangleEl) W(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_WIDTH, v)
+	return c
+}
+func (c RectangleEl) H(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_HEIGHT, v)
+	return c
+}
+func (c RectangleEl) Grow(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_GROW, v)
+	return c
+}
+func (c RectangleEl) Alignself(v FlexAlign) RectangleEl {
+	c.el.setEnum(cXTK_PROP_ALIGN_SELF, uint32(v))
+	return c
+}
+func (c RectangleEl) Ml(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	return c
+}
+func (c RectangleEl) Mt(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	return c
+}
+func (c RectangleEl) Mr(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c RectangleEl) Mb(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c RectangleEl) Tip(v string) RectangleEl {
+	c.el.setStr(cXTK_PROP_TOOLTIP, v)
+	return c
+}
+func (c RectangleEl) Lang(v string) RectangleEl {
+	c.el.setStr(cXTK_PROP_LANG, v)
+	return c
+}
+func (c RectangleEl) Fill(v uint32) RectangleEl {
+	c.el.setColor(cXTK_PROP_SHAPE_FILL, v)
+	return c
+}
+func (c RectangleEl) Stroke(v uint32) RectangleEl {
+	c.el.setColor(cXTK_PROP_SHAPE_STROKE, v)
+	return c
+}
+func (c RectangleEl) Strokewidth(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_STROKE_WIDTH, v)
+	return c
+}
+func (c RectangleEl) Stretch(v Stretch) RectangleEl {
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, uint32(v))
+	return c
+}
+func (c RectangleEl) Startcap(v LineCap) RectangleEl {
+	c.el.setEnum(cXTK_PROP_STROKE_START_CAP, uint32(v))
+	return c
+}
+func (c RectangleEl) Endcap(v LineCap) RectangleEl {
+	c.el.setEnum(cXTK_PROP_STROKE_END_CAP, uint32(v))
+	return c
+}
+func (c RectangleEl) Dashcap(v LineCap) RectangleEl {
+	c.el.setEnum(cXTK_PROP_STROKE_DASH_CAP, uint32(v))
+	return c
+}
+func (c RectangleEl) Linejoin(v LineJoin) RectangleEl {
+	c.el.setEnum(cXTK_PROP_STROKE_JOIN, uint32(v))
+	return c
+}
+func (c RectangleEl) Miterlimit(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_STROKE_MITER_LIMIT, v)
+	return c
+}
+func (c RectangleEl) Dashoffset(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_STROKE_DASH_OFFSET, v)
+	return c
+}
+func (c RectangleEl) Rx(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_RADIUS_X, v)
+	return c
+}
+func (c RectangleEl) Ry(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_RADIUS_Y, v)
+	return c
+}
+func (c RectangleEl) Tabstop(v bool) RectangleEl {
+	c.el.setBool(cXTK_PROP_TAB_STOP, v)
+	return c
+}
+func (c RectangleEl) Tabindex(v int) RectangleEl {
+	c.el.setI32(cXTK_PROP_TAB_INDEX, int32(v))
+	return c
+}
+func (c RectangleEl) Tabnav(v TabNav) RectangleEl {
+	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c RectangleEl) Fillgrad(v LinearGrad) RectangleEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_FILL_GRAD, v)
+	return c
+}
+func (c RectangleEl) Strokegrad(v LinearGrad) RectangleEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_STROKE_GRAD, v)
+	return c
+}
+func (c RectangleEl) Dasharray(v []float32) RectangleEl {
+	c.el.setF32s(cXTK_PROP_STROKE_DASH_ARRAY, v)
+	return c
+}
+func (c RectangleEl) M(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c RectangleEl) Mx(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c RectangleEl) My(v float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c RectangleEl) Margin(l, t, r, b float32) RectangleEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, l)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, t)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, r)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, b)
+	return c
+}
+func (c RectangleEl) A11y(a A11y) RectangleEl {
+	c.el.a11y(a)
+	return c
+}
+func (c RectangleEl) OnKeydown(f func(KeyEvent) Msg) RectangleEl {
+	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
+	return c
+}
+func (c RectangleEl) OnKeyup(f func(KeyEvent) Msg) RectangleEl {
+	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+
+type EllipseEl struct{ el El }
+
+func (c EllipseEl) asEl() El { return c.el }
+
+func Ellipse() EllipseEl {
+	c := EllipseEl{el: newEl(cXTK_CTRL_ELLIPSE)}
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, cXTK_STRETCH_FILL)
+	return c
+}
+func (c EllipseEl) Key(key any) EllipseEl {
+	c.el.key(hashAny(key))
+	return c
+}
+func (c EllipseEl) Focus(token any) EllipseEl {
+	c.el.focus(hashAny(token))
+	return c
+}
+func (c EllipseEl) Child(kids ...Child) EllipseEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c EllipseEl) Children(kids ...Child) EllipseEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c EllipseEl) Extend(kids []Child) EllipseEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c EllipseEl) ContextMenu(items ...Child) EllipseEl {
+	c.el.ContextMenu(items...)
+	return c
+}
+func (c EllipseEl) W(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_WIDTH, v)
+	return c
+}
+func (c EllipseEl) H(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_HEIGHT, v)
+	return c
+}
+func (c EllipseEl) Grow(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_GROW, v)
+	return c
+}
+func (c EllipseEl) Alignself(v FlexAlign) EllipseEl {
+	c.el.setEnum(cXTK_PROP_ALIGN_SELF, uint32(v))
+	return c
+}
+func (c EllipseEl) Ml(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	return c
+}
+func (c EllipseEl) Mt(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	return c
+}
+func (c EllipseEl) Mr(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c EllipseEl) Mb(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c EllipseEl) Tip(v string) EllipseEl {
+	c.el.setStr(cXTK_PROP_TOOLTIP, v)
+	return c
+}
+func (c EllipseEl) Lang(v string) EllipseEl {
+	c.el.setStr(cXTK_PROP_LANG, v)
+	return c
+}
+func (c EllipseEl) Fill(v uint32) EllipseEl {
+	c.el.setColor(cXTK_PROP_SHAPE_FILL, v)
+	return c
+}
+func (c EllipseEl) Stroke(v uint32) EllipseEl {
+	c.el.setColor(cXTK_PROP_SHAPE_STROKE, v)
+	return c
+}
+func (c EllipseEl) Strokewidth(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_STROKE_WIDTH, v)
+	return c
+}
+func (c EllipseEl) Stretch(v Stretch) EllipseEl {
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, uint32(v))
+	return c
+}
+func (c EllipseEl) Startcap(v LineCap) EllipseEl {
+	c.el.setEnum(cXTK_PROP_STROKE_START_CAP, uint32(v))
+	return c
+}
+func (c EllipseEl) Endcap(v LineCap) EllipseEl {
+	c.el.setEnum(cXTK_PROP_STROKE_END_CAP, uint32(v))
+	return c
+}
+func (c EllipseEl) Dashcap(v LineCap) EllipseEl {
+	c.el.setEnum(cXTK_PROP_STROKE_DASH_CAP, uint32(v))
+	return c
+}
+func (c EllipseEl) Linejoin(v LineJoin) EllipseEl {
+	c.el.setEnum(cXTK_PROP_STROKE_JOIN, uint32(v))
+	return c
+}
+func (c EllipseEl) Miterlimit(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_STROKE_MITER_LIMIT, v)
+	return c
+}
+func (c EllipseEl) Dashoffset(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_STROKE_DASH_OFFSET, v)
+	return c
+}
+func (c EllipseEl) Tabstop(v bool) EllipseEl {
+	c.el.setBool(cXTK_PROP_TAB_STOP, v)
+	return c
+}
+func (c EllipseEl) Tabindex(v int) EllipseEl {
+	c.el.setI32(cXTK_PROP_TAB_INDEX, int32(v))
+	return c
+}
+func (c EllipseEl) Tabnav(v TabNav) EllipseEl {
+	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c EllipseEl) Fillgrad(v LinearGrad) EllipseEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_FILL_GRAD, v)
+	return c
+}
+func (c EllipseEl) Strokegrad(v LinearGrad) EllipseEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_STROKE_GRAD, v)
+	return c
+}
+func (c EllipseEl) Dasharray(v []float32) EllipseEl {
+	c.el.setF32s(cXTK_PROP_STROKE_DASH_ARRAY, v)
+	return c
+}
+func (c EllipseEl) M(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c EllipseEl) Mx(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c EllipseEl) My(v float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c EllipseEl) Margin(l, t, r, b float32) EllipseEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, l)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, t)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, r)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, b)
+	return c
+}
+func (c EllipseEl) A11y(a A11y) EllipseEl {
+	c.el.a11y(a)
+	return c
+}
+func (c EllipseEl) OnKeydown(f func(KeyEvent) Msg) EllipseEl {
+	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
+	return c
+}
+func (c EllipseEl) OnKeyup(f func(KeyEvent) Msg) EllipseEl {
+	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+
+type LineEl struct{ el El }
+
+func (c LineEl) asEl() El { return c.el }
+
+func Line() LineEl {
+	c := LineEl{el: newEl(cXTK_CTRL_LINE)}
+	return c
+}
+func (c LineEl) Key(key any) LineEl {
+	c.el.key(hashAny(key))
+	return c
+}
+func (c LineEl) Focus(token any) LineEl {
+	c.el.focus(hashAny(token))
+	return c
+}
+func (c LineEl) Child(kids ...Child) LineEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c LineEl) Children(kids ...Child) LineEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c LineEl) Extend(kids []Child) LineEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c LineEl) ContextMenu(items ...Child) LineEl {
+	c.el.ContextMenu(items...)
+	return c
+}
+func (c LineEl) W(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_WIDTH, v)
+	return c
+}
+func (c LineEl) H(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_HEIGHT, v)
+	return c
+}
+func (c LineEl) Grow(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_GROW, v)
+	return c
+}
+func (c LineEl) Alignself(v FlexAlign) LineEl {
+	c.el.setEnum(cXTK_PROP_ALIGN_SELF, uint32(v))
+	return c
+}
+func (c LineEl) Ml(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	return c
+}
+func (c LineEl) Mt(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	return c
+}
+func (c LineEl) Mr(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c LineEl) Mb(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c LineEl) Tip(v string) LineEl {
+	c.el.setStr(cXTK_PROP_TOOLTIP, v)
+	return c
+}
+func (c LineEl) Lang(v string) LineEl {
+	c.el.setStr(cXTK_PROP_LANG, v)
+	return c
+}
+func (c LineEl) Fill(v uint32) LineEl {
+	c.el.setColor(cXTK_PROP_SHAPE_FILL, v)
+	return c
+}
+func (c LineEl) Stroke(v uint32) LineEl {
+	c.el.setColor(cXTK_PROP_SHAPE_STROKE, v)
+	return c
+}
+func (c LineEl) Strokewidth(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_STROKE_WIDTH, v)
+	return c
+}
+func (c LineEl) Stretch(v Stretch) LineEl {
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, uint32(v))
+	return c
+}
+func (c LineEl) Startcap(v LineCap) LineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_START_CAP, uint32(v))
+	return c
+}
+func (c LineEl) Endcap(v LineCap) LineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_END_CAP, uint32(v))
+	return c
+}
+func (c LineEl) Dashcap(v LineCap) LineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_DASH_CAP, uint32(v))
+	return c
+}
+func (c LineEl) Linejoin(v LineJoin) LineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_JOIN, uint32(v))
+	return c
+}
+func (c LineEl) Miterlimit(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_STROKE_MITER_LIMIT, v)
+	return c
+}
+func (c LineEl) Dashoffset(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_STROKE_DASH_OFFSET, v)
+	return c
+}
+func (c LineEl) X1(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_LINE_X1, v)
+	return c
+}
+func (c LineEl) Y1(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_LINE_Y1, v)
+	return c
+}
+func (c LineEl) X2(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_LINE_X2, v)
+	return c
+}
+func (c LineEl) Y2(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_LINE_Y2, v)
+	return c
+}
+func (c LineEl) Tabstop(v bool) LineEl {
+	c.el.setBool(cXTK_PROP_TAB_STOP, v)
+	return c
+}
+func (c LineEl) Tabindex(v int) LineEl {
+	c.el.setI32(cXTK_PROP_TAB_INDEX, int32(v))
+	return c
+}
+func (c LineEl) Tabnav(v TabNav) LineEl {
+	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c LineEl) Fillgrad(v LinearGrad) LineEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_FILL_GRAD, v)
+	return c
+}
+func (c LineEl) Strokegrad(v LinearGrad) LineEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_STROKE_GRAD, v)
+	return c
+}
+func (c LineEl) Dasharray(v []float32) LineEl {
+	c.el.setF32s(cXTK_PROP_STROKE_DASH_ARRAY, v)
+	return c
+}
+func (c LineEl) M(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c LineEl) Mx(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c LineEl) My(v float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c LineEl) Margin(l, t, r, b float32) LineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, l)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, t)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, r)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, b)
+	return c
+}
+func (c LineEl) A11y(a A11y) LineEl {
+	c.el.a11y(a)
+	return c
+}
+func (c LineEl) OnKeydown(f func(KeyEvent) Msg) LineEl {
+	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
+	return c
+}
+func (c LineEl) OnKeyup(f func(KeyEvent) Msg) LineEl {
+	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+
+type PolylineEl struct{ el El }
+
+func (c PolylineEl) asEl() El { return c.el }
+
+func Polyline() PolylineEl {
+	c := PolylineEl{el: newEl(cXTK_CTRL_POLYLINE)}
+	return c
+}
+func (c PolylineEl) Key(key any) PolylineEl {
+	c.el.key(hashAny(key))
+	return c
+}
+func (c PolylineEl) Focus(token any) PolylineEl {
+	c.el.focus(hashAny(token))
+	return c
+}
+func (c PolylineEl) Child(kids ...Child) PolylineEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PolylineEl) Children(kids ...Child) PolylineEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PolylineEl) Extend(kids []Child) PolylineEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PolylineEl) ContextMenu(items ...Child) PolylineEl {
+	c.el.ContextMenu(items...)
+	return c
+}
+func (c PolylineEl) W(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_WIDTH, v)
+	return c
+}
+func (c PolylineEl) H(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_HEIGHT, v)
+	return c
+}
+func (c PolylineEl) Grow(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_GROW, v)
+	return c
+}
+func (c PolylineEl) Alignself(v FlexAlign) PolylineEl {
+	c.el.setEnum(cXTK_PROP_ALIGN_SELF, uint32(v))
+	return c
+}
+func (c PolylineEl) Ml(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	return c
+}
+func (c PolylineEl) Mt(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	return c
+}
+func (c PolylineEl) Mr(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c PolylineEl) Mb(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PolylineEl) Tip(v string) PolylineEl {
+	c.el.setStr(cXTK_PROP_TOOLTIP, v)
+	return c
+}
+func (c PolylineEl) Lang(v string) PolylineEl {
+	c.el.setStr(cXTK_PROP_LANG, v)
+	return c
+}
+func (c PolylineEl) Fill(v uint32) PolylineEl {
+	c.el.setColor(cXTK_PROP_SHAPE_FILL, v)
+	return c
+}
+func (c PolylineEl) Stroke(v uint32) PolylineEl {
+	c.el.setColor(cXTK_PROP_SHAPE_STROKE, v)
+	return c
+}
+func (c PolylineEl) Strokewidth(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_STROKE_WIDTH, v)
+	return c
+}
+func (c PolylineEl) Stretch(v Stretch) PolylineEl {
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, uint32(v))
+	return c
+}
+func (c PolylineEl) Startcap(v LineCap) PolylineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_START_CAP, uint32(v))
+	return c
+}
+func (c PolylineEl) Endcap(v LineCap) PolylineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_END_CAP, uint32(v))
+	return c
+}
+func (c PolylineEl) Dashcap(v LineCap) PolylineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_DASH_CAP, uint32(v))
+	return c
+}
+func (c PolylineEl) Linejoin(v LineJoin) PolylineEl {
+	c.el.setEnum(cXTK_PROP_STROKE_JOIN, uint32(v))
+	return c
+}
+func (c PolylineEl) Miterlimit(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_STROKE_MITER_LIMIT, v)
+	return c
+}
+func (c PolylineEl) Dashoffset(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_STROKE_DASH_OFFSET, v)
+	return c
+}
+func (c PolylineEl) Fillrule(v FillRule) PolylineEl {
+	c.el.setEnum(cXTK_PROP_FILL_RULE, uint32(v))
+	return c
+}
+func (c PolylineEl) Tabstop(v bool) PolylineEl {
+	c.el.setBool(cXTK_PROP_TAB_STOP, v)
+	return c
+}
+func (c PolylineEl) Tabindex(v int) PolylineEl {
+	c.el.setI32(cXTK_PROP_TAB_INDEX, int32(v))
+	return c
+}
+func (c PolylineEl) Tabnav(v TabNav) PolylineEl {
+	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c PolylineEl) Fillgrad(v LinearGrad) PolylineEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_FILL_GRAD, v)
+	return c
+}
+func (c PolylineEl) Strokegrad(v LinearGrad) PolylineEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_STROKE_GRAD, v)
+	return c
+}
+func (c PolylineEl) Dasharray(v []float32) PolylineEl {
+	c.el.setF32s(cXTK_PROP_STROKE_DASH_ARRAY, v)
+	return c
+}
+func (c PolylineEl) Points(v []Point) PolylineEl {
+	c.el.setPoints(cXTK_PROP_SHAPE_POINTS, v)
+	return c
+}
+func (c PolylineEl) M(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PolylineEl) Mx(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c PolylineEl) My(v float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PolylineEl) Margin(l, t, r, b float32) PolylineEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, l)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, t)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, r)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, b)
+	return c
+}
+func (c PolylineEl) A11y(a A11y) PolylineEl {
+	c.el.a11y(a)
+	return c
+}
+func (c PolylineEl) OnKeydown(f func(KeyEvent) Msg) PolylineEl {
+	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
+	return c
+}
+func (c PolylineEl) OnKeyup(f func(KeyEvent) Msg) PolylineEl {
+	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+
+type PolygonEl struct{ el El }
+
+func (c PolygonEl) asEl() El { return c.el }
+
+func Polygon() PolygonEl {
+	c := PolygonEl{el: newEl(cXTK_CTRL_POLYGON)}
+	return c
+}
+func (c PolygonEl) Key(key any) PolygonEl {
+	c.el.key(hashAny(key))
+	return c
+}
+func (c PolygonEl) Focus(token any) PolygonEl {
+	c.el.focus(hashAny(token))
+	return c
+}
+func (c PolygonEl) Child(kids ...Child) PolygonEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PolygonEl) Children(kids ...Child) PolygonEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PolygonEl) Extend(kids []Child) PolygonEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PolygonEl) ContextMenu(items ...Child) PolygonEl {
+	c.el.ContextMenu(items...)
+	return c
+}
+func (c PolygonEl) W(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_WIDTH, v)
+	return c
+}
+func (c PolygonEl) H(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_HEIGHT, v)
+	return c
+}
+func (c PolygonEl) Grow(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_GROW, v)
+	return c
+}
+func (c PolygonEl) Alignself(v FlexAlign) PolygonEl {
+	c.el.setEnum(cXTK_PROP_ALIGN_SELF, uint32(v))
+	return c
+}
+func (c PolygonEl) Ml(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	return c
+}
+func (c PolygonEl) Mt(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	return c
+}
+func (c PolygonEl) Mr(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c PolygonEl) Mb(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PolygonEl) Tip(v string) PolygonEl {
+	c.el.setStr(cXTK_PROP_TOOLTIP, v)
+	return c
+}
+func (c PolygonEl) Lang(v string) PolygonEl {
+	c.el.setStr(cXTK_PROP_LANG, v)
+	return c
+}
+func (c PolygonEl) Fill(v uint32) PolygonEl {
+	c.el.setColor(cXTK_PROP_SHAPE_FILL, v)
+	return c
+}
+func (c PolygonEl) Stroke(v uint32) PolygonEl {
+	c.el.setColor(cXTK_PROP_SHAPE_STROKE, v)
+	return c
+}
+func (c PolygonEl) Strokewidth(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_STROKE_WIDTH, v)
+	return c
+}
+func (c PolygonEl) Stretch(v Stretch) PolygonEl {
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, uint32(v))
+	return c
+}
+func (c PolygonEl) Startcap(v LineCap) PolygonEl {
+	c.el.setEnum(cXTK_PROP_STROKE_START_CAP, uint32(v))
+	return c
+}
+func (c PolygonEl) Endcap(v LineCap) PolygonEl {
+	c.el.setEnum(cXTK_PROP_STROKE_END_CAP, uint32(v))
+	return c
+}
+func (c PolygonEl) Dashcap(v LineCap) PolygonEl {
+	c.el.setEnum(cXTK_PROP_STROKE_DASH_CAP, uint32(v))
+	return c
+}
+func (c PolygonEl) Linejoin(v LineJoin) PolygonEl {
+	c.el.setEnum(cXTK_PROP_STROKE_JOIN, uint32(v))
+	return c
+}
+func (c PolygonEl) Miterlimit(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_STROKE_MITER_LIMIT, v)
+	return c
+}
+func (c PolygonEl) Dashoffset(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_STROKE_DASH_OFFSET, v)
+	return c
+}
+func (c PolygonEl) Fillrule(v FillRule) PolygonEl {
+	c.el.setEnum(cXTK_PROP_FILL_RULE, uint32(v))
+	return c
+}
+func (c PolygonEl) Tabstop(v bool) PolygonEl {
+	c.el.setBool(cXTK_PROP_TAB_STOP, v)
+	return c
+}
+func (c PolygonEl) Tabindex(v int) PolygonEl {
+	c.el.setI32(cXTK_PROP_TAB_INDEX, int32(v))
+	return c
+}
+func (c PolygonEl) Tabnav(v TabNav) PolygonEl {
+	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c PolygonEl) Fillgrad(v LinearGrad) PolygonEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_FILL_GRAD, v)
+	return c
+}
+func (c PolygonEl) Strokegrad(v LinearGrad) PolygonEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_STROKE_GRAD, v)
+	return c
+}
+func (c PolygonEl) Dasharray(v []float32) PolygonEl {
+	c.el.setF32s(cXTK_PROP_STROKE_DASH_ARRAY, v)
+	return c
+}
+func (c PolygonEl) Points(v []Point) PolygonEl {
+	c.el.setPoints(cXTK_PROP_SHAPE_POINTS, v)
+	return c
+}
+func (c PolygonEl) M(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PolygonEl) Mx(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c PolygonEl) My(v float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PolygonEl) Margin(l, t, r, b float32) PolygonEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, l)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, t)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, r)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, b)
+	return c
+}
+func (c PolygonEl) A11y(a A11y) PolygonEl {
+	c.el.a11y(a)
+	return c
+}
+func (c PolygonEl) OnKeydown(f func(KeyEvent) Msg) PolygonEl {
+	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
+	return c
+}
+func (c PolygonEl) OnKeyup(f func(KeyEvent) Msg) PolygonEl {
+	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+
+type PathEl struct{ el El }
+
+func (c PathEl) asEl() El { return c.el }
+
+func Path(text string) PathEl {
+	c := PathEl{el: newEl(cXTK_CTRL_PATH)}
+	c.el.setStr(cXTK_PROP_PATH_DATA, text)
+	return c
+}
+func (c PathEl) Key(key any) PathEl {
+	c.el.key(hashAny(key))
+	return c
+}
+func (c PathEl) Focus(token any) PathEl {
+	c.el.focus(hashAny(token))
+	return c
+}
+func (c PathEl) Child(kids ...Child) PathEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PathEl) Children(kids ...Child) PathEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PathEl) Extend(kids []Child) PathEl {
+	c.el.attach(kids...)
+	return c
+}
+func (c PathEl) ContextMenu(items ...Child) PathEl {
+	c.el.ContextMenu(items...)
+	return c
+}
+func (c PathEl) W(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_WIDTH, v)
+	return c
+}
+func (c PathEl) H(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_HEIGHT, v)
+	return c
+}
+func (c PathEl) Grow(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_GROW, v)
+	return c
+}
+func (c PathEl) Alignself(v FlexAlign) PathEl {
+	c.el.setEnum(cXTK_PROP_ALIGN_SELF, uint32(v))
+	return c
+}
+func (c PathEl) Ml(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	return c
+}
+func (c PathEl) Mt(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	return c
+}
+func (c PathEl) Mr(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c PathEl) Mb(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PathEl) Tip(v string) PathEl {
+	c.el.setStr(cXTK_PROP_TOOLTIP, v)
+	return c
+}
+func (c PathEl) Lang(v string) PathEl {
+	c.el.setStr(cXTK_PROP_LANG, v)
+	return c
+}
+func (c PathEl) Fill(v uint32) PathEl {
+	c.el.setColor(cXTK_PROP_SHAPE_FILL, v)
+	return c
+}
+func (c PathEl) Stroke(v uint32) PathEl {
+	c.el.setColor(cXTK_PROP_SHAPE_STROKE, v)
+	return c
+}
+func (c PathEl) Strokewidth(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_STROKE_WIDTH, v)
+	return c
+}
+func (c PathEl) Stretch(v Stretch) PathEl {
+	c.el.setEnum(cXTK_PROP_SHAPE_STRETCH, uint32(v))
+	return c
+}
+func (c PathEl) Startcap(v LineCap) PathEl {
+	c.el.setEnum(cXTK_PROP_STROKE_START_CAP, uint32(v))
+	return c
+}
+func (c PathEl) Endcap(v LineCap) PathEl {
+	c.el.setEnum(cXTK_PROP_STROKE_END_CAP, uint32(v))
+	return c
+}
+func (c PathEl) Dashcap(v LineCap) PathEl {
+	c.el.setEnum(cXTK_PROP_STROKE_DASH_CAP, uint32(v))
+	return c
+}
+func (c PathEl) Linejoin(v LineJoin) PathEl {
+	c.el.setEnum(cXTK_PROP_STROKE_JOIN, uint32(v))
+	return c
+}
+func (c PathEl) Miterlimit(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_STROKE_MITER_LIMIT, v)
+	return c
+}
+func (c PathEl) Dashoffset(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_STROKE_DASH_OFFSET, v)
+	return c
+}
+func (c PathEl) Tabstop(v bool) PathEl {
+	c.el.setBool(cXTK_PROP_TAB_STOP, v)
+	return c
+}
+func (c PathEl) Tabindex(v int) PathEl {
+	c.el.setI32(cXTK_PROP_TAB_INDEX, int32(v))
+	return c
+}
+func (c PathEl) Tabnav(v TabNav) PathEl {
+	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c PathEl) Fillgrad(v LinearGrad) PathEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_FILL_GRAD, v)
+	return c
+}
+func (c PathEl) Strokegrad(v LinearGrad) PathEl {
+	c.el.setGrad(cXTK_PROP_SHAPE_STROKE_GRAD, v)
+	return c
+}
+func (c PathEl) Dasharray(v []float32) PathEl {
+	c.el.setF32s(cXTK_PROP_STROKE_DASH_ARRAY, v)
+	return c
+}
+func (c PathEl) M(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PathEl) Mx(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, v)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, v)
+	return c
+}
+func (c PathEl) My(v float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, v)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, v)
+	return c
+}
+func (c PathEl) Margin(l, t, r, b float32) PathEl {
+	c.el.setF32(cXTK_PROP_MARGIN_LEFT, l)
+	c.el.setF32(cXTK_PROP_MARGIN_TOP, t)
+	c.el.setF32(cXTK_PROP_MARGIN_RIGHT, r)
+	c.el.setF32(cXTK_PROP_MARGIN_BOTTOM, b)
+	return c
+}
+func (c PathEl) A11y(a A11y) PathEl {
+	c.el.a11y(a)
+	return c
+}
+func (c PathEl) OnKeydown(f func(KeyEvent) Msg) PathEl {
+	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
+	return c
+}
+func (c PathEl) OnKeyup(f func(KeyEvent) Msg) PathEl {
+	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+
 func Row() ContainerEl {
-	use_container()
 	c := ContainerEl{el: newEl(cXTK_CTRL_CONTAINER)}
 	c.el.setEnum(cXTK_PROP_ORIENTATION, cXTK_STACK_ROW)
 	c.el.setBool(cXTK_PROP_FILL, false)
@@ -13015,7 +15166,6 @@ func Row() ContainerEl {
 }
 
 func Column() ContainerEl {
-	use_container()
 	c := ContainerEl{el: newEl(cXTK_CTRL_CONTAINER)}
 	c.el.setEnum(cXTK_PROP_ORIENTATION, cXTK_STACK_COLUMN)
 	c.el.setBool(cXTK_PROP_FILL, false)
@@ -13023,30 +15173,25 @@ func Column() ContainerEl {
 }
 
 func Iconbutton() ButtonEl {
-	use_button()
 	c := ButtonEl{el: newEl(cXTK_CTRL_BUTTON)}
 	return c
 }
 
 func Icontoggle() ToggleEl {
-	use_toggle()
 	c := ToggleEl{el: newEl(cXTK_CTRL_TOGGLE)}
 	return c
 }
 
 func Iconappbarbutton() AppbarbuttonEl {
-	use_appbarbutton()
 	c := AppbarbuttonEl{el: newEl(cXTK_CTRL_APPBARBUTTON)}
 	return c
 }
 
 func Iconappbartoggle() AppbartoggleEl {
-	use_appbartoggle()
 	c := AppbartoggleEl{el: newEl(cXTK_CTRL_APPBARTOGGLE)}
 	return c
 }
 
 func Menusep() MenuitemEl {
-	use_menuitem()
 	return MenuitemEl{el: newEl(cXTK_CTRL_MENUITEM)}
 }

@@ -61,10 +61,16 @@ func makeContactNames() []string {
 
 type selectMsg int
 type multiMsg int
+type rangesMsg struct {
+	ranges []xent.SelRange
+	lead   int
+}
+type presetMsg bool
 
 type State struct {
-	sel       int
-	multiLead int
+	sel         int
+	multiLead   int
+	multiRanges []xent.SelRange
 }
 
 func New() *State { return &State{sel: -1, multiLead: -1} }
@@ -75,6 +81,17 @@ func (s *State) Update(msg xent.Msg) {
 		s.sel = int(m)
 	case multiMsg:
 		s.multiLead = int(m)
+	case rangesMsg:
+		s.multiRanges = m.ranges
+		s.multiLead = m.lead
+	case presetMsg:
+		if bool(m) {
+			s.multiRanges = []xent.SelRange{{First: 1, Last: 3}, {First: 6, Last: 7}}
+			s.multiLead = 6
+		} else {
+			s.multiRanges = nil
+			s.multiLead = -1
+		}
 	}
 }
 
@@ -116,9 +133,22 @@ func (s *State) View() xent.Child {
 	if s.sel >= 0 {
 		status = fmt.Sprintf("Selected row: %d", s.sel)
 	}
-	multiStatus := "Selection is control-retained; the lead index posts here."
-	if s.multiLead >= 0 {
-		multiStatus = fmt.Sprintf("Lead selection: row %d", s.multiLead)
+	multiStatus := "Selection is control-retained; drag or click rows to read intervals."
+	if len(s.multiRanges) > 0 {
+		parts := make([]string, len(s.multiRanges))
+		for i, r := range s.multiRanges {
+			if r.First == r.Last {
+				parts[i] = strconv.Itoa(int(r.First))
+			} else {
+				parts[i] = fmt.Sprintf("%d..%d", r.First, r.Last)
+			}
+		}
+		multiStatus = fmt.Sprintf(
+			"Lead: %d | Selected: %d | Ranges: [%s] | contains(2): %v",
+			s.multiLead, xent.SelRangesCount(s.multiRanges), strings.Join(parts, ", "), xent.SelRangesHas(s.multiRanges, 2),
+		)
+	} else if s.multiLead >= 0 {
+		multiStatus = fmt.Sprintf("Lead: row %d | Selected: 0", s.multiLead)
 	}
 	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
 		common.Header(
@@ -135,7 +165,11 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"SelectionMode Extended: Ctrl+click toggles, Shift+click ranges, Ctrl+A selects all. Drag from the empty area below the rows to box-select; Ctrl inverts, Shift extends.",
 			xent.Column().Gap(12).Items(xent.FlexAlignStretch).Children(
-				xent.List().H(600).Itemh(40).Mode(xent.ListSelModeExtended).Rectsel(true).OnSelect(func(i int) xent.Msg { return multiMsg(i) }).Items(12, listRow),
+				xent.List().H(600).Itemh(40).Mode(xent.ListSelModeExtended).Rectsel(true).Selranges(s.multiRanges).OnSelect(func(i int) xent.Msg { return multiMsg(i) }).OnSelectranges(func(rs []xent.SelRange, lead int) xent.Msg { return rangesMsg{rs, lead} }).Items(12, listRow),
+				xent.Row().Gap(8).Children(
+					xent.Button("Select [1..3, 6..7]").OnInvoke(presetMsg(true)),
+					xent.Button("Clear selection").OnInvoke(presetMsg(false)),
+				),
 				xent.Text(multiStatus).Fontsize(13),
 			),
 		),

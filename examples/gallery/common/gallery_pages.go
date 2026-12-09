@@ -41,6 +41,7 @@ const (
 	PageCatMedia
 	PageImage
 	PagePersonPicture
+	PageShapes
 	PageMotion
 	PageCatMenus
 	PageCommandbar
@@ -111,9 +112,10 @@ var Entries = []Entry{
 	{Page: PageSplitView, Kind: xent.NavKindChild, Icon: "", Label: "SplitView", Blurb: ""},
 	{Page: PagePager, Kind: xent.NavKindChild, Icon: "", Label: "PagerControl", Blurb: ""},
 	{Page: PageScrollBar, Kind: xent.NavKindChild, Icon: "", Label: "ScrollBar", Blurb: ""},
-	{Page: PageCatMedia, Kind: xent.NavKindItem, Icon: "SlideShow", Label: "Media & motion", Blurb: "Images decoded through WIC, PersonPicture, and motion."},
+	{Page: PageCatMedia, Kind: xent.NavKindItem, Icon: "SlideShow", Label: "Media & motion", Blurb: "Images decoded through WIC, PersonPicture, vector shapes, Canvas, and motion."},
 	{Page: PageImage, Kind: xent.NavKindChild, Icon: "", Label: "Image", Blurb: ""},
 	{Page: PagePersonPicture, Kind: xent.NavKindChild, Icon: "", Label: "PersonPicture", Blurb: ""},
+	{Page: PageShapes, Kind: xent.NavKindChild, Icon: "", Label: "Shapes & Canvas", Blurb: ""},
 	{Page: PageMotion, Kind: xent.NavKindChild, Icon: "", Label: "Motion", Blurb: ""},
 	{Page: PageCatMenus, Kind: xent.NavKindItem, Icon: "Save", Label: "Menus, dialogs & flyouts", Blurb: "CommandBar, menus and links, ContentDialog, and TeachingTip."},
 	{Page: PageCommandbar, Kind: xent.NavKindChild, Icon: "", Label: "CommandBar", Blurb: ""},

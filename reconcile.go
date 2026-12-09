@@ -1,24 +1,17 @@
 package xent
 
-/*
-#include "shim.h"
-#include <stdlib.h>
-*/
-import "C"
 import (
 	"fmt"
 	"math"
 	"runtime"
-	"runtime/cgo"
 	"slices"
-	"unsafe"
 )
 
 type eventSub struct {
 	event   uint32
 	pending bool
 	token   uint32
-	id      C.XtkSubId
+	id      uint64
 }
 
 type nodeRef struct {
@@ -26,16 +19,16 @@ type nodeRef struct {
 	value uint64
 }
 
-func refExisting(ctrl C.XtkCtrl) nodeRef {
-	return nodeRef{kind: C.XTK_REF_EXISTING, value: uint64(ctrl)}
+func refExisting(ctrl uint64) nodeRef {
+	return nodeRef{kind: int(cXTK_REF_EXISTING), value: ctrl}
 }
 
 func refLocal(id uint32) nodeRef {
-	return nodeRef{kind: C.XTK_REF_LOCAL, value: uint64(id)}
+	return nodeRef{kind: int(cXTK_REF_LOCAL), value: uint64(id)}
 }
 
 func refNone() nodeRef {
-	return nodeRef{kind: C.XTK_REF_NONE, value: 0}
+	return nodeRef{kind: int(cXTK_REF_NONE), value: 0}
 }
 
 type windowState struct {
@@ -51,12 +44,12 @@ type memoTag struct {
 
 type nodeState struct {
 	rtHandle   uintptr
-	handle     cgo.Handle
+	handle     uintptr
 	handlers   []elHook
 	window     *windowState
 	echoSrc    uint64
 	echoRev    uint64
-	userEvents uint32
+	userEvents uint64
 	stale      bool
 	owner      *nodeState
 }
@@ -69,13 +62,13 @@ func (s *nodeState) markStale() {
 
 func (s *nodeState) freeHandle() {
 	if s.handle != 0 {
-		s.handle.Delete()
+		freeHandle(s.handle)
 		s.handle = 0
 	}
 }
 
 type rtNode struct {
-	ctrl     C.XtkCtrl
+	ctrl     uint64
 	hasLocal bool
 	local    uint32
 	ty       uint32
@@ -115,13 +108,13 @@ func propValEqual(a, b propVal) bool {
 		return false
 	}
 	switch a.kind {
-	case C.XTK_VALUE_F32:
+	case cXTK_VALUE_F32:
 		return math.Float32bits(float32(a.d)) == math.Float32bits(float32(b.d))
-	case C.XTK_VALUE_F64:
+	case cXTK_VALUE_F64:
 		return math.Float64bits(a.d) == math.Float64bits(b.d)
-	case C.XTK_VALUE_STRING:
+	case cXTK_VALUE_STRING:
 		return a.s == b.s
-	case C.XTK_VALUE_BYTES:
+	case cXTK_VALUE_BYTES:
 		return slices.Equal(a.b, b.b)
 	default:
 		return a.i == b.i
@@ -129,28 +122,28 @@ func propValEqual(a, b propVal) bool {
 }
 
 var zeroPropKinds = map[uint8]propVal{
-	C.XTK_VALUE_F32:      f32Value(0),
-	C.XTK_VALUE_F64:      f64Value(0),
-	C.XTK_VALUE_I32:      i32Value(0),
-	C.XTK_VALUE_BOOL:     boolValue(false),
-	C.XTK_VALUE_ENUM:     enumValue(0),
-	C.XTK_VALUE_COLOR:    colorValue(0),
-	C.XTK_VALUE_RESOURCE: resourceValue(0),
-	C.XTK_VALUE_STRING:   strValue(""),
-	C.XTK_VALUE_BYTES:    bytesValue(nil),
+	cXTK_VALUE_F32:      f32Value(0),
+	cXTK_VALUE_F64:      f64Value(0),
+	cXTK_VALUE_I32:      i32Value(0),
+	cXTK_VALUE_BOOL:     boolValue(false),
+	cXTK_VALUE_ENUM:     enumValue(0),
+	cXTK_VALUE_COLOR:    colorValue(0),
+	cXTK_VALUE_RESOURCE: resourceValue(0),
+	cXTK_VALUE_STRING:   strValue(""),
+	cXTK_VALUE_BYTES:    bytesValue(nil),
 }
 
 func propValReset(old propVal, propID uint32, ty uint32) propVal {
-	if old.kind == C.XTK_VALUE_F32 && (propID == C.XTK_PROP_WIDTH || propID == C.XTK_PROP_HEIGHT) {
+	if old.kind == cXTK_VALUE_F32 && (propID == cXTK_PROP_WIDTH || propID == cXTK_PROP_HEIGHT) {
 		return f32Value(float32(math.NaN()))
 	}
-	if old.kind == C.XTK_VALUE_BOOL && propID == C.XTK_PROP_TAB_STOP {
-		return boolValue(bool(C.gx_catalog_tabstop(C.uint32_t(ty))))
+	if old.kind == cXTK_VALUE_BOOL && propID == cXTK_PROP_TAB_STOP {
+		return boolValue(gxCatalogTabstop(ty))
 	}
-	if old.kind == C.XTK_VALUE_BOOL && propID == C.XTK_PROP_ENABLED {
+	if old.kind == cXTK_VALUE_BOOL && propID == cXTK_PROP_ENABLED {
 		return boolValue(true)
 	}
-	if old.kind == C.XTK_VALUE_I32 && propID == C.XTK_PROP_TAB_INDEX {
+	if old.kind == cXTK_VALUE_I32 && propID == cXTK_PROP_TAB_INDEX {
 		return i32Value(math.MaxInt32)
 	}
 	if v, ok := zeroPropKinds[old.kind]; ok {
@@ -160,43 +153,43 @@ func propValReset(old propVal, propID uint32, ty uint32) propVal {
 }
 
 type runtimeCore struct {
-	flux     *C.FluxApp
-	host     *C.XtkHost
-	scene    *C.XtkScene
-	root     C.XtkCtrl
+	flux     uintptr
+	host     uintptr
+	scene    uintptr
+	root     uint64
 	tree     *rtNode
 	resub    bool
 	dirty    bool
 	queue    []any
 	arena    *arena
-	rtHandle cgo.Handle
+	rtHandle uintptr
 	updateFn func(any)
 	viewFn   func(*arena) uint32
 }
 
-func newRuntimeCore(flux *C.FluxApp, host *C.XtkHost, updateFn func(any), viewFn func(*arena) uint32) *runtimeCore {
-	scene := C.gx_scene_new(host)
-	if scene == nil {
+func newRuntimeCore(flux, host uintptr, updateFn func(any), viewFn func(*arena) uint32) *runtimeCore {
+	scene := gxSceneNew(host)
+	if scene == 0 {
 		panic("failed to create xtk scene")
 	}
 	rt := &runtimeCore{
 		flux:     flux,
 		host:     host,
 		scene:    scene,
-		root:     C.gx_scene_root(scene),
+		root:     gxSceneRoot(scene),
 		dirty:    true,
 		arena:    newArena(),
 		updateFn: updateFn,
 		viewFn:   viewFn,
 	}
-	rt.rtHandle = cgo.NewHandle(rt)
+	rt.rtHandle = newHandle(rt)
 	setLiveApp(flux)
 	return rt
 }
 
 func (rt *runtimeCore) wake() {
-	if rt.flux != nil {
-		C.gx_app_redraw_now(rt.flux)
+	if rt.flux != 0 {
+		gxAppRedrawNow(rt.flux)
 	}
 }
 
@@ -214,35 +207,34 @@ func (rt *runtimeCore) drain() bool {
 
 func (rt *runtimeCore) close() {
 	if rt.rtHandle != 0 {
-		rt.rtHandle.Delete()
+		freeHandle(rt.rtHandle)
 		rt.rtHandle = 0
 	}
 	releaseNodeHandles(rt.tree)
 	rt.tree = nil
-	if rt.scene != nil {
-		C.gx_scene_free(rt.scene)
-		rt.scene = nil
+	if rt.scene != 0 {
+		gxSceneFree(rt.scene)
+		rt.scene = 0
 	}
 }
 
 func (rt *runtimeCore) dropTree(tree *rtNode) {
-	if tree == nil || rt.scene == nil {
+	if tree == nil || rt.scene == 0 {
 		return
 	}
-	txn := C.gx_txn_begin(rt.scene)
-	if txn == nil {
+	txn := gxTxnBegin(rt.scene)
+	if txn == 0 {
 		return
 	}
-	if !bool(C.gx_drop(txn, C.uint64_t(tree.ctrl))) {
-		C.gx_txn_abort(txn)
+	if !gxDrop(txn, tree.ctrl) {
+		gxTxnAbort(txn)
 		return
 	}
-	var diag [3]C.int32_t
-	res := C.gx_txn_commit(txn, &diag[0])
-	if res == nil {
-		C.gx_txn_abort(txn)
+	res, _ := gxTxnCommit(txn)
+	if res == 0 {
+		gxTxnAbort(txn)
 	} else {
-		C.gx_batchresult_destroy(res)
+		gxResultDestroy(res)
 	}
 }
 
@@ -256,8 +248,8 @@ func (rt *runtimeCore) frame() {
 	}
 	rt.arena.reset()
 	top := rt.viewFn(rt.arena)
-	txn := C.gx_txn_begin(rt.scene)
-	if txn == nil {
+	txn := gxTxnBegin(rt.scene)
+	if txn == 0 {
 		panic("xtk_txn_begin failed")
 	}
 	var old []*rtNode
@@ -271,15 +263,14 @@ func (rt *runtimeCore) frame() {
 		resub: rt.resub,
 	}
 	next := rec.kids(old, []uint32{top}, refExisting(rt.root))
-	var diag [3]C.int32_t
-	res := C.gx_txn_commit(txn, &diag[0])
-	if res == nil {
+	res, diag := gxTxnCommit(txn)
+	if res == 0 {
 		panic(fmt.Sprintf("commit failed: stage %d error %d op %d", diag[0], diag[1], diag[2]))
 	}
 	node := next[0]
 	resolveNode(node, res)
 	rt.applyFocusAfter(rec.focus, res)
-	C.gx_batchresult_destroy(res)
+	gxResultDestroy(res)
 	for _, dead := range rec.graveyard {
 		releaseNodeHandles(dead)
 	}
@@ -288,27 +279,27 @@ func (rt *runtimeCore) frame() {
 	rt.arena.reset()
 }
 
-func (rt *runtimeCore) applyFocusAfter(target *nodeRef, res *C.XtkBatchResult) {
-	if target == nil || rt.flux == nil {
+func (rt *runtimeCore) applyFocusAfter(target *nodeRef, res uintptr) {
+	if target == nil || rt.flux == 0 {
 		return
 	}
-	var ctrl C.XtkCtrl
-	if target.kind == C.XTK_REF_LOCAL {
-		ctrl = C.gx_result_ctrl(res, C.uint32_t(target.value))
+	var ctrl uint64
+	if target.kind == int(cXTK_REF_LOCAL) {
+		ctrl = gxResultCtrl(res, uint32(target.value))
 	} else {
-		ctrl = C.XtkCtrl(target.value)
+		ctrl = target.value
 	}
-	C.gx_app_setfocus(rt.flux, ctrl)
+	gxAppSetFocus(rt.flux, ctrl)
 }
 
-func resolveNode(n *rtNode, res *C.XtkBatchResult) {
+func resolveNode(n *rtNode, res uintptr) {
 	if n.hasLocal {
-		n.ctrl = C.gx_result_ctrl(res, C.uint32_t(n.local))
+		n.ctrl = gxResultCtrl(res, n.local)
 		n.hasLocal = false
 	}
 	for i := range n.subs {
 		if n.subs[i].pending {
-			n.subs[i].id = C.gx_result_sub(res, C.uint32_t(n.subs[i].token))
+			n.subs[i].id = gxResultSub(res, n.subs[i].token)
 			n.subs[i].pending = false
 		}
 	}
@@ -317,65 +308,64 @@ func resolveNode(n *rtNode, res *C.XtkBatchResult) {
 	}
 }
 
-//export gxFrameTrampoline
-func gxFrameTrampoline(rtHandle C.uintptr_t) {
-	rt, ok := cgo.Handle(rtHandle).Value().(*runtimeCore)
+func gxFrameTrampoline(rtHandle uintptr) uintptr {
+	rt, ok := getHandle(rtHandle).(*runtimeCore)
 	if ok && rt != nil {
 		rt.frame()
 	}
+	return 0
 }
 
-//export gxEventTrampoline
-func gxEventTrampoline(handle C.uintptr_t, ev *C.GxEvent) C.uint32_t {
-	state, ok := cgo.Handle(handle).Value().(*nodeState)
+func gxEventTrampoline(handle uintptr, ev *gxEvent) uintptr {
+	state, ok := getHandle(handle).(*nodeState)
 	if !ok || state == nil {
-		return C.XTK_EVENT_CONTINUE
+		return uintptr(cXTK_EVENT_CONTINUE)
 	}
-	rt, ok := cgo.Handle(state.rtHandle).Value().(*runtimeCore)
+	rt, ok := getHandle(state.rtHandle).(*runtimeCore)
 	if !ok || rt == nil {
-		return C.XTK_EVENT_CONTINUE
+		return uintptr(cXTK_EVENT_CONTINUE)
 	}
-	if ev.id == C.XTK_EVENT_REALIZE {
+	if ev.id == cXTK_EVENT_REALIZE {
 		state.window = &windowState{
-			first: int32(ev.i1),
-			last:  int32(ev.i2),
+			first: ev.i1,
+			last:  ev.i2,
 			lanes: int32(ev.u1),
 		}
 		state.markStale()
 		rt.dirty = true
 		rt.wake()
-		return C.XTK_EVENT_HANDLED
+		return uintptr(cXTK_EVENT_HANDLED)
 	}
-	if ev.change_rev > C.uint64_t(state.echoRev) {
-		state.echoSrc = uint64(ev.change_src)
-		state.echoRev = uint64(ev.change_rev)
+	if ev.changeRev > state.echoRev {
+		state.echoSrc = ev.changeSrc
+		state.echoRev = ev.changeRev
 	}
-	if ev.cause == C.XTK_EVENT_CAUSE_USER && ev.id < 32 {
-		state.userEvents |= uint32(1) << uint32(ev.id)
+	if ev.cause == cXTK_EVENT_CAUSE_USER && ev.id < 64 {
+		state.userEvents |= uint64(1) << ev.id
 	}
 	var handler erasedFn
 	for _, h := range state.handlers {
-		if h.event == uint32(ev.id) {
+		if h.event == ev.id {
 			handler = h.fn
 			break
 		}
 	}
 	if handler == nil {
-		return C.XTK_EVENT_CONTINUE
+		return uintptr(cXTK_EVENT_CONTINUE)
 	}
 	msg, disp, handled := handler(ev)
 	if !handled {
-		return C.XTK_EVENT_CONTINUE
+		return uintptr(cXTK_EVENT_CONTINUE)
 	}
 	rt.queue = append(rt.queue, msg)
 	rt.wake()
-	return C.uint32_t(disp)
+	return uintptr(disp)
 }
 
 type reconciler struct {
 	rt        *runtimeCore
 	arena     *arena
-	txn       *C.XtkTxn
+	txn       uintptr
 	graveyard []*rtNode
 	resub     bool
 	owner     *nodeState
@@ -384,7 +374,7 @@ type reconciler struct {
 
 func (r *reconciler) propF32(id uint32, propID uint32, fallback float32) float32 {
 	for _, p := range r.arena.els[id].props {
-		if p.id == propID && p.v.kind == C.XTK_VALUE_F32 && float32(p.v.d) > 0 {
+		if p.id == propID && p.v.kind == cXTK_VALUE_F32 && float32(p.v.d) > 0 {
 			return float32(p.v.d)
 		}
 	}
@@ -423,7 +413,7 @@ func clampWindow(first, last, lanes, count int32) (int32, int32) {
 }
 
 func (r *reconciler) realizeItem(id uint32, itemFn itemBuildFn, rowIndex, itemIndex, span int) {
-	row := r.arena.push(C.XTK_CTRL_LISTITEM)
+	row := r.arena.push(cXTK_CTRL_LISTITEM)
 	r.arena.els[row].hasKey = true
 	r.arena.els[row].key = uint64(rowIndex % span)
 	kid := itemFn(itemIndex)
@@ -432,8 +422,8 @@ func (r *reconciler) realizeItem(id uint32, itemFn itemBuildFn, rowIndex, itemIn
 }
 
 func (r *reconciler) realizeHeader(id uint32, headerFn itemBuildFn, group int) {
-	C.gx_use_module(&C.flux_ctrl_groupheader)
-	head := r.arena.push(C.XTK_CTRL_GROUPHEADER)
+	gxUseCtrl(cXTK_CTRL_GROUPHEADER)
+	head := r.arena.push(cXTK_CTRL_GROUPHEADER)
 	r.arena.els[head].hasKey = true
 	r.arena.els[head].key = (uint64(1) << 62) | uint64(group)
 	kid := headerFn(group)
@@ -446,7 +436,7 @@ func (r *reconciler) computeWindow(id uint32, win *windowState, groups *groupsSp
 	if win != nil {
 		first, last, lanes = win.first, win.last, win.lanes
 	} else {
-		rows := int32(math.Ceil(float64(r.propF32(id, C.XTK_PROP_HEIGHT, 600.0) / r.propF32(id, C.XTK_PROP_ITEM_HEIGHT, 40.0))))
+		rows := int32(math.Ceil(float64(r.propF32(id, cXTK_PROP_HEIGHT, 600.0) / r.propF32(id, cXTK_PROP_ITEM_HEIGHT, 40.0))))
 		last = rows + 3
 	}
 	if groups != nil {
@@ -488,13 +478,13 @@ func (r *reconciler) realize(id uint32, win *windowState) {
 			total += c
 		}
 		count = total + int32(len(groups.counts))
-		r.arena.setProp(id, C.XTK_PROP_ITEM_COUNT, i32Value(total))
+		r.arena.setProp(id, cXTK_PROP_ITEM_COUNT, i32Value(total))
 	}
 	first, last := r.computeWindow(id, win, groups, count)
-	r.arena.setProp(id, C.XTK_PROP_REALIZED_FIRST, i32Value(first))
+	r.arena.setProp(id, cXTK_PROP_REALIZED_FIRST, i32Value(first))
 	itemFn := r.arena.items[it.fn]
 	span := max(1, int(last-first+1))
-	C.gx_use_module(&C.flux_ctrl_listitem)
+	gxUseCtrl(cXTK_CTRL_LISTITEM)
 	if groups != nil {
 		r.realizeGrouped(id, itemFn, groups, first, last, span)
 		return
@@ -511,17 +501,17 @@ func (r *reconciler) wantedEvents(id uint32) ([]elHook, []uint32) {
 		wanted = append(wanted, h.event)
 	}
 	if r.arena.els[id].items != nil {
-		wanted = append(wanted, C.XTK_EVENT_REALIZE)
+		wanted = append(wanted, cXTK_EVENT_REALIZE)
 	}
 	return hooks, wanted
 }
 
 func (r *reconciler) subscribe(target nodeRef, event uint32, state *nodeState) eventSub {
-	tok := C.gx_on(r.txn, C.int(target.kind), C.uint64_t(target.value), C.uint32_t(event), C.uintptr_t(state.handle))
-	if tok == C.XTK_LOCAL_INVALID {
+	tok := gxOn(r.txn, target.kind, target.value, event, state.handle)
+	if tok == cXTK_LOCAL_INVALID {
 		panic(fmt.Sprintf("subscribe event %d failed", event))
 	}
-	return eventSub{event: event, pending: true, token: uint32(tok)}
+	return eventSub{event: event, pending: true, token: tok}
 }
 
 func (r *reconciler) insert(id uint32, ty uint32, parent, before nodeRef) (uint32, []propEntry) {
@@ -529,51 +519,41 @@ func (r *reconciler) insert(id uint32, ty uint32, parent, before nodeRef) (uint3
 	n := len(props)
 	owned := make([]propEntry, n)
 	if n == 0 {
-		loc := C.gx_create(r.txn, C.uint32_t(ty), C.int(parent.kind), C.uint64_t(parent.value), C.int(before.kind), C.uint64_t(before.value), 0, nil, nil, nil, nil, nil, nil, nil)
-		if loc == C.XTK_LOCAL_INVALID {
+		loc := gxCreate(r.txn, ty, parent.kind, parent.value, before.kind, before.value, 0, nil, nil, nil, nil, nil, nil, nil)
+		if loc == cXTK_LOCAL_INVALID {
 			panic(fmt.Sprintf("create control type %d failed", ty))
 		}
-		return uint32(loc), owned
+		return loc, owned
 	}
-	ids := make([]C.uint32_t, n)
-	kinds := make([]C.uint8_t, n)
-	ivals := make([]C.int64_t, n)
-	dvals := make([]C.double, n)
-	offs := make([]C.uint32_t, n)
-	lens := make([]C.uint32_t, n)
+	ids := make([]uint32, n)
+	kinds := make([]uint8, n)
+	ivals := make([]int64, n)
+	dvals := make([]float64, n)
+	offs := make([]uint32, n)
+	lens := make([]uint32, n)
 	var blob []byte
 	for i, p := range props {
-		ids[i] = C.uint32_t(p.id)
-		kinds[i] = C.uint8_t(p.v.kind)
-		ivals[i] = C.int64_t(p.v.i)
-		dvals[i] = C.double(p.v.d)
-		if p.v.kind == C.XTK_VALUE_STRING {
-			offs[i] = C.uint32_t(len(blob))
-			lens[i] = C.uint32_t(len(p.v.s))
+		ids[i] = p.id
+		kinds[i] = p.v.kind
+		ivals[i] = p.v.i
+		dvals[i] = p.v.d
+		if p.v.kind == cXTK_VALUE_STRING {
+			offs[i] = uint32(len(blob))
+			lens[i] = uint32(len(p.v.s))
 			blob = append(blob, p.v.s...)
 			blob = append(blob, 0)
-		} else if p.v.kind == C.XTK_VALUE_BYTES {
-			offs[i] = C.uint32_t(len(blob))
-			lens[i] = C.uint32_t(len(p.v.b))
+		} else if p.v.kind == cXTK_VALUE_BYTES {
+			offs[i] = uint32(len(blob))
+			lens[i] = uint32(len(p.v.b))
 			blob = append(blob, p.v.b...)
 		}
 		owned[i] = p
 	}
-	var blobPtr *C.char
-	if len(blob) > 0 {
-		blobPtr = (*C.char)(unsafe.Pointer(&blob[0]))
-	}
-	loc := C.gx_create(
-		r.txn, C.uint32_t(ty),
-		C.int(parent.kind), C.uint64_t(parent.value),
-		C.int(before.kind), C.uint64_t(before.value),
-		C.uint32_t(n), &ids[0], &kinds[0], &ivals[0], &dvals[0],
-		blobPtr, &offs[0], &lens[0],
-	)
-	if loc == C.XTK_LOCAL_INVALID {
+	loc := gxCreate(r.txn, ty, parent.kind, parent.value, before.kind, before.value, uint32(n), ids, kinds, ivals, dvals, blob, offs, lens)
+	if loc == cXTK_LOCAL_INVALID {
 		panic(fmt.Sprintf("create control type %d failed", ty))
 	}
-	return uint32(loc), owned
+	return loc, owned
 }
 
 func (r *reconciler) create(id uint32, parent, before nodeRef, memo *memoTag) *rtNode {
@@ -599,7 +579,7 @@ func (r *reconciler) create(id uint32, parent, before nodeRef, memo *memoTag) *r
 		handlers: hooks,
 		owner:    r.owner,
 	}
-	st.handle = cgo.NewHandle(st)
+	st.handle = newHandle(st)
 	subs := make([]eventSub, len(wanted))
 	for i, ev := range wanted {
 		subs[i] = r.subscribe(me, ev, st)
@@ -640,31 +620,21 @@ func forcedMirrors(n *rtNode) []uint32 {
 		return nil
 	}
 	var ids []uint32
-	var out [C.XTK_MIRROR_MAX]C.uint32_t
-	for ev := uint32(1); ev < 32; ev++ {
-		if mask&(uint32(1)<<ev) == 0 {
+	var out [cXTK_MIRROR_MAX]uint32
+	for ev := uint32(1); ev < 64; ev++ {
+		if mask&(uint64(1)<<ev) == 0 {
 			continue
 		}
-		cnt := C.gx_catalog_mirrors(C.uint32_t(n.ty), C.uint32_t(ev), &out[0])
-		for i := uint32(0); i < uint32(cnt); i++ {
-			ids = append(ids, uint32(out[i]))
+		cnt := gxCatalogMirrors(n.ty, ev, &out)
+		for i := uint32(0); i < cnt; i++ {
+			ids = append(ids, out[i])
 		}
 	}
 	return ids
 }
 
-func (r *reconciler) setProp(ctrl C.XtkCtrl, id uint32, v propVal, src, rev uint64) {
-	var ptr *C.char
-	var l uint32
-	if v.kind == C.XTK_VALUE_STRING && len(v.s) > 0 {
-		ptr = (*C.char)(unsafe.Pointer(unsafe.StringData(v.s)))
-		l = uint32(len(v.s))
-	} else if v.kind == C.XTK_VALUE_BYTES && len(v.b) > 0 {
-		ptr = (*C.char)(unsafe.Pointer(&v.b[0]))
-		l = uint32(len(v.b))
-	}
-	ok := C.gx_set(r.txn, C.uint64_t(ctrl), C.uint32_t(id), C.int(v.kind), C.int64_t(v.i), C.double(v.d), ptr, C.uint32_t(l), C.uint64_t(src), C.uint64_t(rev))
-	if !bool(ok) {
+func (r *reconciler) setProp(ctrl uint64, id uint32, v propVal, src, rev uint64) {
+	if !gxSet(r.txn, ctrl, id, v, src, rev) {
 		panic(fmt.Sprintf("set prop %d failed", id))
 	}
 }
@@ -712,7 +682,7 @@ func (r *reconciler) diffSubs(n *rtNode, wanted []uint32) {
 	for _, s := range n.subs {
 		keep := !r.resub && slices.Contains(wanted, s.event)
 		if !keep && !s.pending {
-			C.gx_off(r.txn, s.id)
+			gxOff(r.txn, s.id)
 		}
 		if keep {
 			kept = append(kept, s)
@@ -897,7 +867,7 @@ func (r *reconciler) kids(old []*rtNode, next []uint32, parent nodeRef) []*rtNod
 		n, reused := r.place(prev, next[i], parent, nextRef)
 		if reused && !stay[i] {
 			t := n.target()
-			C.gx_move(r.txn, C.uint64_t(parent.value), C.int(t.kind), C.uint64_t(t.value), C.int(nextRef.kind), C.uint64_t(nextRef.value))
+			gxMove(r.txn, parent.value, t.kind, t.value, nextRef.kind, nextRef.value)
 		}
 		nextRef = n.target()
 		out[i] = n
@@ -911,7 +881,7 @@ func (r *reconciler) kids(old []*rtNode, next []uint32, parent nodeRef) []*rtNod
 }
 
 func (r *reconciler) discard(n *rtNode) {
-	C.gx_drop(r.txn, C.uint64_t(n.ctrl))
+	gxDrop(r.txn, n.ctrl)
 	r.graveyard = append(r.graveyard, n)
 }
 
@@ -977,60 +947,45 @@ type strBlob struct {
 	data []byte
 }
 
-func (b *strBlob) push(s string) C.int32_t {
-	off := C.int32_t(len(b.data))
+func (b *strBlob) push(s string) int32 {
+	off := int32(len(b.data))
 	b.data = append(b.data, s...)
 	b.data = append(b.data, 0)
 	return off
 }
 
-func (b *strBlob) pushOpt(s string) C.int32_t {
+func (b *strBlob) pushOpt(s string) int32 {
 	if s == "" {
 		return -1
 	}
 	return b.push(s)
 }
 
-func (b *strBlob) ptr() *C.char {
-	if len(b.data) == 0 {
-		return nil
-	}
-	return (*C.char)(unsafe.Pointer(&b.data[0]))
-}
-
-func applyModelStrings(txn *C.XtkTxn, target nodeRef, items []string) bool {
+func applyModelStrings(txn uintptr, target nodeRef, items []string) bool {
 	var blob strBlob
-	offs := make([]C.int32_t, len(items))
+	offs := make([]int32, len(items))
 	for i, s := range items {
 		offs[i] = blob.push(s)
 	}
-	var offPtr *C.int32_t
-	if len(offs) > 0 {
-		offPtr = &offs[0]
-	}
-	return bool(C.gx_setitems(txn, C.int(target.kind), C.uint64_t(target.value), blob.ptr(), offPtr, C.int(len(items))))
+	return gxSetItems(txn, target.kind, target.value, blob.data, offs, len(items))
 }
 
-func applyModelTabs(txn *C.XtkTxn, target nodeRef, tabs []TabItem) bool {
+func applyModelTabs(txn uintptr, target nodeRef, tabs []TabItem) bool {
 	var blob strBlob
-	iconOffs := make([]C.int32_t, len(tabs))
-	labelOffs := make([]C.int32_t, len(tabs))
+	iconOffs := make([]int32, len(tabs))
+	labelOffs := make([]int32, len(tabs))
 	for i, t := range tabs {
 		iconOffs[i] = blob.pushOpt(t.Icon)
 		labelOffs[i] = blob.push(t.Label)
 	}
-	var ip, lp *C.int32_t
-	if len(tabs) > 0 {
-		ip, lp = &iconOffs[0], &labelOffs[0]
-	}
-	return bool(C.gx_settabs(txn, C.int(target.kind), C.uint64_t(target.value), blob.ptr(), ip, lp, C.int(len(tabs))))
+	return gxSetTabs(txn, target.kind, target.value, blob.data, iconOffs, labelOffs, len(tabs))
 }
 
-func applyModelSelector(txn *C.XtkTxn, target nodeRef, items []SelectorItem) bool {
+func applyModelSelector(txn uintptr, target nodeRef, items []SelectorItem) bool {
 	var blob strBlob
-	textOffs := make([]C.int32_t, len(items))
-	iconOffs := make([]C.int32_t, len(items))
-	disabled := make([]C.uint8_t, len(items))
+	textOffs := make([]int32, len(items))
+	iconOffs := make([]int32, len(items))
+	disabled := make([]uint8, len(items))
 	for i, it := range items {
 		textOffs[i] = blob.push(it.Text)
 		iconOffs[i] = blob.pushOpt(it.Icon)
@@ -1038,38 +993,28 @@ func applyModelSelector(txn *C.XtkTxn, target nodeRef, items []SelectorItem) boo
 			disabled[i] = 1
 		}
 	}
-	var tp, ip *C.int32_t
-	var dp *C.uint8_t
-	if len(items) > 0 {
-		tp, ip, dp = &textOffs[0], &iconOffs[0], &disabled[0]
-	}
-	return bool(C.gx_setselitems(txn, C.int(target.kind), C.uint64_t(target.value), blob.ptr(), tp, ip, dp, C.int(len(items))))
+	return gxSetSelItems(txn, target.kind, target.value, blob.data, textOffs, iconOffs, disabled, len(items))
 }
 
-func applyModelNav(txn *C.XtkTxn, target nodeRef, m *elModel) bool {
+func applyModelNav(txn uintptr, target nodeRef, m *elModel) bool {
 	var blob strBlob
-	kinds := make([]C.uint32_t, len(m.navItems))
-	iconOffs := make([]C.int32_t, len(m.navItems))
-	labelOffs := make([]C.int32_t, len(m.navItems))
+	kinds := make([]uint32, len(m.navItems))
+	iconOffs := make([]int32, len(m.navItems))
+	labelOffs := make([]int32, len(m.navItems))
 	for i, it := range m.navItems {
-		kinds[i] = C.uint32_t(it.Kind)
+		kinds[i] = uint32(it.Kind)
 		iconOffs[i] = blob.pushOpt(it.Icon)
 		labelOffs[i] = blob.pushOpt(it.Label)
 	}
-	titleOff := C.int32_t(-1)
+	titleOff := int32(-1)
 	if m.navTitle != nil {
 		titleOff = blob.push(*m.navTitle)
 	}
-	var kp *C.uint32_t
-	var ip, lp *C.int32_t
-	if len(m.navItems) > 0 {
-		kp, ip, lp = &kinds[0], &iconOffs[0], &labelOffs[0]
-	}
-	return bool(C.gx_setnav(txn, C.int(target.kind), C.uint64_t(target.value), kp, blob.ptr(), ip, lp, C.int(len(m.navItems)), C.int(m.navBar), titleOff))
+	return gxSetNav(txn, target.kind, target.value, kinds, blob.data, iconOffs, labelOffs, len(m.navItems), int(m.navBar), titleOff)
 }
 
-func nodeFlags(n TreeNode) C.uint8_t {
-	var f C.uint8_t
+func nodeFlags(n TreeNode) uint8 {
+	var f uint8
 	if n.Expanded {
 		f |= 1
 	}
@@ -1082,30 +1027,25 @@ func nodeFlags(n TreeNode) C.uint8_t {
 	return f
 }
 
-func flattenTree(nodes []TreeNode, depth int32, blob *strBlob, textOffs, iconOffs, depths *[]C.int32_t, flags *[]C.uint8_t) {
+func flattenTree(nodes []TreeNode, depth int32, blob *strBlob, textOffs, iconOffs, depths *[]int32, flags *[]uint8) {
 	for _, n := range nodes {
 		*textOffs = append(*textOffs, blob.push(n.Text))
 		*iconOffs = append(*iconOffs, blob.pushOpt(n.Icon))
 		*flags = append(*flags, nodeFlags(n))
-		*depths = append(*depths, C.int32_t(depth))
+		*depths = append(*depths, depth)
 		flattenTree(n.Children, depth+1, blob, textOffs, iconOffs, depths, flags)
 	}
 }
 
-func applyModelTree(txn *C.XtkTxn, target nodeRef, nodes []TreeNode) bool {
+func applyModelTree(txn uintptr, target nodeRef, nodes []TreeNode) bool {
 	var blob strBlob
-	var textOffs, iconOffs, depths []C.int32_t
-	var flags []C.uint8_t
+	var textOffs, iconOffs, depths []int32
+	var flags []uint8
 	flattenTree(nodes, 0, &blob, &textOffs, &iconOffs, &depths, &flags)
-	var tp, ip, dp *C.int32_t
-	var fp *C.uint8_t
-	if len(textOffs) > 0 {
-		tp, ip, fp, dp = &textOffs[0], &iconOffs[0], &flags[0], &depths[0]
-	}
-	return bool(C.gx_settree(txn, C.int(target.kind), C.uint64_t(target.value), C.int(len(textOffs)), blob.ptr(), tp, ip, fp, dp))
+	return gxSetTree(txn, target.kind, target.value, len(textOffs), blob.data, textOffs, iconOffs, flags, depths)
 }
 
-func applyModel(txn *C.XtkTxn, target nodeRef, m *elModel) bool {
+func applyModel(txn uintptr, target nodeRef, m *elModel) bool {
 	switch m.kind {
 	case modelStrings:
 		return applyModelStrings(txn, target, m.strings)
@@ -1141,13 +1081,13 @@ func runStatic(win Window, app App) int {
 	defer runtime.UnlockOSThread()
 	w := normalizeWindow(win)
 	title := utf16Ptr(w.Title)
-	flux := C.gx_app_create((*C.uint16_t)(unsafe.Pointer(&title[0])), C.int(w.Width), C.int(w.Height), C.int(w.Theme), toCBackdrop(w.Backdrop))
-	if flux == nil {
+	flux := gxAppCreate(title, w.Width, w.Height, int(w.Theme), toCBackdrop(w.Backdrop))
+	if flux == 0 {
 		return 1
 	}
-	host := C.gx_app_attachhost(flux)
-	if host == nil {
-		C.gx_app_destroy_all(flux, nil)
+	host := gxAppAttachHost(flux)
+	if host == 0 {
+		gxAppDestroyAll(flux, 0)
 		return 1
 	}
 	rt := newRuntimeCore(
@@ -1167,9 +1107,9 @@ func runStatic(win Window, app App) int {
 			return c.asEl().id
 		},
 	)
-	code := int(C.gx_app_run_loop(flux, C.uintptr_t(rt.rtHandle)))
-	setLiveApp(nil)
+	code := gxAppRunLoop(flux, rt.rtHandle)
+	setLiveApp(0)
 	rt.close()
-	C.gx_app_destroy_all(flux, host)
+	gxAppDestroyAll(flux, host)
 	return code
 }

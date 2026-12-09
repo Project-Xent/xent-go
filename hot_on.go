@@ -13,7 +13,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"runtime/cgo"
 	"strings"
 	"unsafe"
 )
@@ -36,12 +35,12 @@ var (
 	activeModel   any
 )
 
-func newNodeStateHandle(st *nodeState) cgo.Handle {
-	return cgo.NewHandle(st)
+func newNodeStateHandle(st *nodeState) uintptr {
+	return newHandle(st)
 }
 
-func toXtkCtrl(v uint64) C.XtkCtrl {
-	return C.XtkCtrl(v)
+func toXtkCtrl(v uint64) uint64 {
+	return v
 }
 
 func runHotPreflight[A App](model any) (ok bool) {
@@ -153,7 +152,7 @@ func (r *Runner) Run() int {
 		C.int(w.Width),
 		C.int(w.Height),
 		C.int(w.Theme),
-		toCBackdrop(w.Backdrop),
+		C.int(toCBackdrop(w.Backdrop)),
 		(*C.uint16_t)(unsafe.Pointer(&modW[0])),
 		(*C.uint16_t)(unsafe.Pointer(&buildW[0])),
 		(*C.uint16_t)(unsafe.Pointer(&watchW[0])),
@@ -161,13 +160,13 @@ func (r *Runner) Run() int {
 	))
 }
 
-func unsubNode(txn *C.XtkTxn, n *rtNode) {
+func unsubNode(txn uintptr, n *rtNode) {
 	if n == nil {
 		return
 	}
 	for _, s := range n.subs {
 		if !s.pending {
-			C.gx_off(txn, s.id)
+			gxOff(txn, s.id)
 		}
 	}
 	for _, k := range n.kids {
@@ -248,13 +247,12 @@ func restoreHotTree(rt *runtimeCore, h *C.GxHotHost, keep bool) {
 }
 
 func stashHotTree(rt *runtimeCore, h *C.GxHotHost, tree *rtNode) {
-	if txn := C.gx_txn_begin(rt.scene); txn != nil {
+	if txn := gxTxnBegin(rt.scene); txn != 0 {
 		unsubNode(txn, tree)
-		var diag [3]C.int32_t
-		if res := C.gx_txn_commit(txn, &diag[0]); res != nil {
-			C.gx_batchresult_destroy(res)
+		if res, _ := gxTxnCommit(txn); res != 0 {
+			gxResultDestroy(res)
 		} else {
-			C.gx_txn_abort(txn)
+			gxTxnAbort(txn)
 		}
 	}
 	if raw, err := encodeTreeBytes(tree); err == nil && len(raw) > 0 {
@@ -271,8 +269,8 @@ func gxGoHotAttach(h *C.GxHotHost, keep C.bool) {
 	restoreHotModel(m, h)
 	activeModel = m
 	rt := newRuntimeCore(
-		h.flux,
-		h.host,
+		uintptr(unsafe.Pointer(h.flux)),
+		uintptr(unsafe.Pointer(h.host)),
 		func(raw any) { registeredHot.updateFn(activeModel, raw) },
 		func(a *arena) uint32 { return registeredHot.viewFn(activeModel, a) },
 	)
@@ -313,5 +311,5 @@ func gxGoHotFrame() {
 }
 
 func liveAppPtrLockClear() {
-	setLiveApp(nil)
+	setLiveApp(0)
 }

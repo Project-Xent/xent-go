@@ -1,14 +1,8 @@
 package xent
 
-/*
-#include "shim.h"
-#include <stdlib.h>
-*/
-import "C"
 import (
 	"sync"
 	"sync/atomic"
-	"unsafe"
 )
 
 type Msg = any
@@ -21,12 +15,12 @@ type App interface {
 type Key = KeyCode
 
 const (
-	KeyModNone   uint32 = C.XTK_KEY_MOD_NONE
-	KeyModShift  uint32 = C.XTK_KEY_MOD_SHIFT
-	KeyModCtrl   uint32 = C.XTK_KEY_MOD_CTRL
-	KeyModAlt    uint32 = C.XTK_KEY_MOD_ALT
-	KeyModMeta   uint32 = C.XTK_KEY_MOD_META
-	KeyModRepeat uint32 = C.XTK_KEY_MOD_REPEAT
+	KeyModNone   uint32 = cXTK_KEY_MOD_NONE
+	KeyModShift  uint32 = cXTK_KEY_MOD_SHIFT
+	KeyModCtrl   uint32 = cXTK_KEY_MOD_CTRL
+	KeyModAlt    uint32 = cXTK_KEY_MOD_ALT
+	KeyModMeta   uint32 = cXTK_KEY_MOD_META
+	KeyModRepeat uint32 = cXTK_KEY_MOD_REPEAT
 )
 
 type KeyEvent struct {
@@ -74,16 +68,16 @@ const (
 	BackdropAcrylic Backdrop = 4
 )
 
-func toCBackdrop(b Backdrop) C.int {
+func toCBackdrop(b Backdrop) int64 {
 	switch b {
 	case BackdropNone:
-		return C.FLUX_BACKDROP_NONE
+		return cFLUX_BACKDROP_NONE
 	case BackdropMicaAlt:
-		return C.FLUX_BACKDROP_MICA_ALT
+		return cFLUX_BACKDROP_MICA_ALT
 	case BackdropAcrylic:
-		return C.FLUX_BACKDROP_ACRYLIC
+		return cFLUX_BACKDROP_ACRYLIC
 	default:
-		return C.FLUX_BACKDROP_MICA
+		return cFLUX_BACKDROP_MICA
 	}
 }
 
@@ -134,6 +128,50 @@ type TreeNode struct {
 	Children []TreeNode
 }
 
+type SelRange struct {
+	First int32
+	Last  int32
+}
+
+func (r SelRange) Has(index int32) bool {
+	return index >= r.First && index <= r.Last
+}
+
+func SelRangesHas(ranges []SelRange, index int32) bool {
+	lo, hi := 0, len(ranges)
+	for lo < hi {
+		mid := lo + (hi-lo)/2
+		if index < ranges[mid].First {
+			hi = mid
+		} else if index > ranges[mid].Last {
+			lo = mid + 1
+		} else {
+			return true
+		}
+	}
+	return false
+}
+
+func SelRangesCount(ranges []SelRange) int {
+	total := 0
+	for _, r := range ranges {
+		if r.Last >= r.First {
+			total += int(r.Last-r.First) + 1
+		}
+	}
+	return total
+}
+
+type LinearGrad struct {
+	X0, Y0, X1, Y1 float32
+	S0, S1         float32
+	C0, C1         uint32
+}
+
+type Point struct {
+	X, Y float32
+}
+
 type propVal struct {
 	kind uint8
 	i    int64
@@ -147,18 +185,18 @@ func boolValue(v bool) propVal {
 	if v {
 		iv = 1
 	}
-	return propVal{kind: C.XTK_VALUE_BOOL, i: iv}
+	return propVal{kind: cXTK_VALUE_BOOL, i: iv}
 }
 
-func i32Value(v int32) propVal       { return propVal{kind: C.XTK_VALUE_I32, i: int64(v)} }
-func f32Value(v float32) propVal     { return propVal{kind: C.XTK_VALUE_F32, d: float64(v)} }
-func f64Value(v float64) propVal     { return propVal{kind: C.XTK_VALUE_F64, d: v} }
-func enumValue(v uint32) propVal     { return propVal{kind: C.XTK_VALUE_ENUM, i: int64(v)} }
-func colorValue(v uint32) propVal    { return propVal{kind: C.XTK_VALUE_COLOR, i: int64(v)} }
-func resourceValue(v uint64) propVal { return propVal{kind: C.XTK_VALUE_RESOURCE, i: int64(v)} }
-func strValue(v string) propVal      { return propVal{kind: C.XTK_VALUE_STRING, s: v} }
+func i32Value(v int32) propVal       { return propVal{kind: cXTK_VALUE_I32, i: int64(v)} }
+func f32Value(v float32) propVal     { return propVal{kind: cXTK_VALUE_F32, d: float64(v)} }
+func f64Value(v float64) propVal     { return propVal{kind: cXTK_VALUE_F64, d: v} }
+func enumValue(v uint32) propVal     { return propVal{kind: cXTK_VALUE_ENUM, i: int64(v)} }
+func colorValue(v uint32) propVal    { return propVal{kind: cXTK_VALUE_COLOR, i: int64(v)} }
+func resourceValue(v uint64) propVal { return propVal{kind: cXTK_VALUE_RESOURCE, i: int64(v)} }
+func strValue(v string) propVal      { return propVal{kind: cXTK_VALUE_STRING, s: v} }
 func bytesValue(v []byte) propVal {
-	return propVal{kind: C.XTK_VALUE_BYTES, b: append([]byte(nil), v...)}
+	return propVal{kind: cXTK_VALUE_BYTES, b: append([]byte(nil), v...)}
 }
 
 type A11y struct {
@@ -202,23 +240,23 @@ func OptF32(v float32) *float32 { return &v }
 func Styled(child Child, s Style) El {
 	el := child.asEl()
 	if s.Bg != nil {
-		el.setColor(C.XTK_PROP_STYLE_BG, *s.Bg)
+		el.setColor(cXTK_PROP_STYLE_BG, *s.Bg)
 	}
 	if s.Border != nil {
-		el.setColor(C.XTK_PROP_STYLE_BORDER, *s.Border)
+		el.setColor(cXTK_PROP_STYLE_BORDER, *s.Border)
 	}
 	floats := []struct {
 		id uint32
 		v  *float32
 	}{
-		{C.XTK_PROP_STYLE_RADIUS, s.Radius},
-		{C.XTK_PROP_STYLE_BORDER_W, s.BorderW},
-		{C.XTK_PROP_STYLE_OPACITY, s.Opacity},
-		{C.XTK_PROP_STYLE_TX, s.Tx},
-		{C.XTK_PROP_STYLE_TY, s.Ty},
-		{C.XTK_PROP_STYLE_SX, s.Sx},
-		{C.XTK_PROP_STYLE_SY, s.Sy},
-		{C.XTK_PROP_STYLE_ROTATION, s.Rot},
+		{cXTK_PROP_STYLE_RADIUS, s.Radius},
+		{cXTK_PROP_STYLE_BORDER_W, s.BorderW},
+		{cXTK_PROP_STYLE_OPACITY, s.Opacity},
+		{cXTK_PROP_STYLE_TX, s.Tx},
+		{cXTK_PROP_STYLE_TY, s.Ty},
+		{cXTK_PROP_STYLE_SX, s.Sx},
+		{cXTK_PROP_STYLE_SY, s.Sy},
+		{cXTK_PROP_STYLE_ROTATION, s.Rot},
 	}
 	for _, item := range floats {
 		if item.v != nil {
@@ -246,9 +284,9 @@ func Motion(child Child, m MotionOpts) El {
 		f32Bits(m.TransformDur),
 		f32Bits(m.BrushDur),
 	)
-	el.setBytes(C.XTK_PROP_MOTION_IMPLICIT, raw)
+	el.setBytes(cXTK_PROP_MOTION_IMPLICIT, raw)
 	if m.EnterExit != nil {
-		el.setEnum(C.XTK_PROP_MOTION_ENTER_EXIT, uint32(*m.EnterExit))
+		el.setEnum(cXTK_PROP_MOTION_ENTER_EXIT, uint32(*m.EnterExit))
 	}
 	return el
 }
@@ -256,14 +294,14 @@ func Motion(child Child, m MotionOpts) El {
 func Connected(child Child, key string, kind ConnectedKind) El {
 	el := child.asEl()
 	raw := encodeWords(uint32(kind), 1, 0, 0, 0)
-	el.setBytes(C.XTK_PROP_CONNECTED_CONFIG, raw)
-	el.setStr(C.XTK_PROP_CONNECTED_KEY, key)
+	el.setBytes(cXTK_PROP_CONNECTED_CONFIG, raw)
+	el.setStr(cXTK_PROP_CONNECTED_KEY, key)
 	return el
 }
 
 func ConnectedCoord(child Child, key string) El {
 	el := child.asEl()
-	el.setStr(C.XTK_PROP_CONNECTED_COORD, key)
+	el.setStr(cXTK_PROP_CONNECTED_COORD, key)
 	return el
 }
 
@@ -302,19 +340,19 @@ func If(cond bool, c Child) Child {
 
 var (
 	liveAppMu   sync.Mutex
-	liveAppPtr  *C.FluxApp
+	liveAppPtr  uintptr
 	regionMu    sync.Mutex
 	regionRevs  = map[uint64]uint64{}
 	regionDirty atomic.Bool
 )
 
-func setLiveApp(app *C.FluxApp) {
+func setLiveApp(app uintptr) {
 	liveAppMu.Lock()
 	liveAppPtr = app
 	liveAppMu.Unlock()
 }
 
-func getLiveApp() *C.FluxApp {
+func getLiveApp() uintptr {
 	liveAppMu.Lock()
 	app := liveAppPtr
 	liveAppMu.Unlock()
@@ -328,10 +366,10 @@ func Invalidate(key any) bool {
 	regionMu.Unlock()
 	regionDirty.Store(true)
 	app := getLiveApp()
-	if app == nil {
+	if app == 0 {
 		return false
 	}
-	return bool(C.gx_wake(app))
+	return gxWake(app)
 }
 
 func regionRev(key uint64) uint64 {
@@ -342,33 +380,31 @@ func regionRev(key uint64) uint64 {
 }
 
 func ImageSource(path string) uint64 {
-	cs := C.CString(path)
-	defer C.free(unsafe.Pointer(cs))
-	return uint64(C.gx_image_respath(cs))
+	return gxImageRespath(path)
 }
 
 func AnimationsEnabled() bool {
-	return bool(C.gx_animations_enabled())
+	return gxAnimationsEnabled()
 }
 
 func SetAnimations(mode int) {
-	C.gx_set_animations(C.int(mode))
+	gxSetAnimations(mode)
 }
 
 func SystemDark() bool {
-	return bool(C.gx_system_dark())
+	return gxSystemDark()
 }
 
 func SetBackdrop(backdrop Backdrop) bool {
 	app := getLiveApp()
-	if app == nil {
+	if app == 0 {
 		return false
 	}
-	return bool(C.gx_set_backdrop(app, toCBackdrop(backdrop)))
+	return gxSetBackdrop(app, toCBackdrop(backdrop))
 }
 
 func NavTransition(prev int, next int, mode NavPaneMode) NavTransitionKind {
-	v := uint32(C.gx_nav_transition(C.int(prev), C.int(next), C.int(mode)))
+	v := uint32(gxNavTransition(prev, next, int(mode)))
 	return NavTransitionKind(v)
 }
 

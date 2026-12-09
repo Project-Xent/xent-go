@@ -11,16 +11,14 @@ try {
             $Version = $m.Matches[0].Groups[1].Value
         }
     }
-    $incSrc = "$dist\xent-$Version-x86_64-windows-gnu\include"
-    if (-not (Test-Path $incSrc)) { throw "Missing $incSrc" }
-    if (Test-Path include) { Remove-Item -Recurse -Force include }
-    Copy-Item -Recurse $incSrc include
-    foreach ($pair in @(@("windows_amd64", "x86_64"), @("windows_arm64", "arm64"))) {
-        $srcLib = "$dist\xent-$Version-$($pair[1])-windows-gnu\lib"
-        if (-not (Test-Path "$srcLib\libxent.a")) { throw "Missing $srcLib\libxent.a" }
-        $dstLib = "lib\$($pair[0])"
-        New-Item -ItemType Directory -Force $dstLib | Out-Null
-        Copy-Item "$srcLib\*.a" $dstLib -Force
+    python tools\mksyso.py --version $Version --dist $dist
+    if ($LASTEXITCODE -ne 0) { throw "mksyso.py failed" }
+    $env:CGO_ENABLED = "0"
+    $env:GOOS = "windows"
+    foreach ($arch in @("amd64", "arm64")) {
+        $env:GOARCH = $arch
+        go vet ./...
+        if ($LASTEXITCODE -ne 0) { throw "go vet ($arch) failed" }
     }
 } finally {
     Pop-Location
