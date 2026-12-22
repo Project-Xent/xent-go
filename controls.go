@@ -366,49 +366,49 @@ const (
 	cXTK_PROGRESS_ERROR                  uint32 = 2
 	cXTK_PROGRESS_NORMAL                 uint32 = 0
 	cXTK_PROGRESS_PAUSED                 uint32 = 1
-	cXTK_PROP_A11Y_ACCELERATOR           uint32 = 173
-	cXTK_PROP_A11Y_ACCESS_KEY            uint32 = 174
-	cXTK_PROP_A11Y_CONTROLLED            uint32 = 192
-	cXTK_PROP_A11Y_CONTROL_TYPE          uint32 = 172
-	cXTK_PROP_A11Y_CULTURE               uint32 = 187
-	cXTK_PROP_A11Y_DATA_VALID            uint32 = 181
-	cXTK_PROP_A11Y_DESCRIBED_BY          uint32 = 189
-	cXTK_PROP_A11Y_DESCRIPTION           uint32 = 169
-	cXTK_PROP_A11Y_DIALOG                uint32 = 183
-	cXTK_PROP_A11Y_FLOWS_FROM            uint32 = 191
-	cXTK_PROP_A11Y_FLOWS_TO              uint32 = 190
-	cXTK_PROP_A11Y_HEADING               uint32 = 178
-	cXTK_PROP_A11Y_HELP                  uint32 = 168
-	cXTK_PROP_A11Y_ID                    uint32 = 167
-	cXTK_PROP_A11Y_ITEM_STATUS           uint32 = 170
-	cXTK_PROP_A11Y_ITEM_TYPE             uint32 = 171
-	cXTK_PROP_A11Y_LABELED_BY            uint32 = 188
-	cXTK_PROP_A11Y_LANDMARK              uint32 = 175
-	cXTK_PROP_A11Y_LANDMARK_NAME         uint32 = 176
-	cXTK_PROP_A11Y_LEVEL                 uint32 = 186
-	cXTK_PROP_A11Y_LIVE                  uint32 = 177
-	cXTK_PROP_A11Y_NAME                  uint32 = 166
-	cXTK_PROP_A11Y_PERIPHERAL            uint32 = 182
-	cXTK_PROP_A11Y_POSITION              uint32 = 184
-	cXTK_PROP_A11Y_REQUIRED              uint32 = 180
-	cXTK_PROP_A11Y_SIZE                  uint32 = 185
-	cXTK_PROP_A11Y_VIEW                  uint32 = 179
-	cXTK_PROP_ACCELERATOR_TEXT           uint32 = 155
+	cXTK_PROP_A11Y_ACCELERATOR           uint32 = 174
+	cXTK_PROP_A11Y_ACCESS_KEY            uint32 = 175
+	cXTK_PROP_A11Y_CONTROLLED            uint32 = 193
+	cXTK_PROP_A11Y_CONTROL_TYPE          uint32 = 173
+	cXTK_PROP_A11Y_CULTURE               uint32 = 188
+	cXTK_PROP_A11Y_DATA_VALID            uint32 = 182
+	cXTK_PROP_A11Y_DESCRIBED_BY          uint32 = 190
+	cXTK_PROP_A11Y_DESCRIPTION           uint32 = 170
+	cXTK_PROP_A11Y_DIALOG                uint32 = 184
+	cXTK_PROP_A11Y_FLOWS_FROM            uint32 = 192
+	cXTK_PROP_A11Y_FLOWS_TO              uint32 = 191
+	cXTK_PROP_A11Y_HEADING               uint32 = 179
+	cXTK_PROP_A11Y_HELP                  uint32 = 169
+	cXTK_PROP_A11Y_ID                    uint32 = 168
+	cXTK_PROP_A11Y_ITEM_STATUS           uint32 = 171
+	cXTK_PROP_A11Y_ITEM_TYPE             uint32 = 172
+	cXTK_PROP_A11Y_LABELED_BY            uint32 = 189
+	cXTK_PROP_A11Y_LANDMARK              uint32 = 176
+	cXTK_PROP_A11Y_LANDMARK_NAME         uint32 = 177
+	cXTK_PROP_A11Y_LEVEL                 uint32 = 187
+	cXTK_PROP_A11Y_LIVE                  uint32 = 178
+	cXTK_PROP_A11Y_NAME                  uint32 = 167
+	cXTK_PROP_A11Y_PERIPHERAL            uint32 = 183
+	cXTK_PROP_A11Y_POSITION              uint32 = 185
+	cXTK_PROP_A11Y_REQUIRED              uint32 = 181
+	cXTK_PROP_A11Y_SIZE                  uint32 = 186
+	cXTK_PROP_A11Y_VIEW                  uint32 = 180
+	cXTK_PROP_ACCELERATOR_TEXT           uint32 = 156
 	cXTK_PROP_ACTION_ACCENT              uint32 = 92
 	cXTK_PROP_ACTION_TEXT                uint32 = 77
 	cXTK_PROP_ADD_VISIBLE                uint32 = 109
 	cXTK_PROP_ALIGN_ITEMS                uint32 = 15
 	cXTK_PROP_ALIGN_SELF                 uint32 = 5
 	cXTK_PROP_ALPHA_ENABLED              uint32 = 130
-	cXTK_PROP_ALWAYS_SHOW_HEADER         uint32 = 200
+	cXTK_PROP_ALWAYS_SHOW_HEADER         uint32 = 201
 	cXTK_PROP_BACK_DISABLED              uint32 = 98
 	cXTK_PROP_BADGE_GLYPH                uint32 = 81
-	cXTK_PROP_BADGE_IMAGE_SOURCE         uint32 = 195
+	cXTK_PROP_BADGE_IMAGE_SOURCE         uint32 = 196
 	cXTK_PROP_BADGE_MODE                 uint32 = 82
-	cXTK_PROP_BADGE_TEXT                 uint32 = 196
+	cXTK_PROP_BADGE_TEXT                 uint32 = 197
 	cXTK_PROP_BADGE_VALUE                uint32 = 83
 	cXTK_PROP_BUTTON_STYLE               uint32 = 29
-	cXTK_PROP_CANVAS_DL                  uint32 = 228
+	cXTK_PROP_CANVAS_DL                  uint32 = 229
 	cXTK_PROP_CHECKED                    uint32 = 30
 	cXTK_PROP_CLEAR_ENABLED              uint32 = 97
 	cXTK_PROP_CLOCK                      uint32 = 127
@@ -422,34 +422,35 @@ const (
 	cXTK_PROP_CONTENT_WIDTH              uint32 = 55
 	cXTK_PROP_DATE                       uint32 = 120
 	cXTK_PROP_DEFAULT_LABEL_POSITION     uint32 = 149
-	cXTK_PROP_DIALOG_DEFAULT_BUTTON      uint32 = 194
+	cXTK_PROP_DIALOG_DEFAULT_BUTTON      uint32 = 195
 	cXTK_PROP_DISPLAY_MODE               uint32 = 84
-	cXTK_PROP_DRAG_FILES                 uint32 = 158
-	cXTK_PROP_DRAG_TEXT                  uint32 = 157
-	cXTK_PROP_DROP_OPERATION             uint32 = 156
+	cXTK_PROP_DRAG_FILES                 uint32 = 159
+	cXTK_PROP_DRAG_TEXT                  uint32 = 158
+	cXTK_PROP_DROP_OPERATION             uint32 = 157
 	cXTK_PROP_DYNAMIC_OVERFLOW           uint32 = 151
-	cXTK_PROP_DYNAMIC_OVERFLOW_ORDER     uint32 = 153
+	cXTK_PROP_DYNAMIC_OVERFLOW_ORDER     uint32 = 154
 	cXTK_PROP_ENABLED                    uint32 = 12
 	cXTK_PROP_EXPANDED                   uint32 = 54
 	cXTK_PROP_FILL                       uint32 = 22
-	cXTK_PROP_FILL_RULE                  uint32 = 249
+	cXTK_PROP_FILL_RULE                  uint32 = 250
 	cXTK_PROP_FIRST_BUTTON               uint32 = 87
 	cXTK_PROP_FIRST_DAY                  uint32 = 126
 	cXTK_PROP_FIT_HEIGHT                 uint32 = 24
 	cXTK_PROP_FIT_WIDTH                  uint32 = 23
-	cXTK_PROP_FLOW_DIRECTION             uint32 = 165
-	cXTK_PROP_FONT_FAMILY                uint32 = 221
+	cXTK_PROP_FLAT                       uint32 = 152
+	cXTK_PROP_FLOW_DIRECTION             uint32 = 166
+	cXTK_PROP_FONT_FAMILY                uint32 = 222
 	cXTK_PROP_FONT_SIZE                  uint32 = 25
 	cXTK_PROP_FONT_WEIGHT                uint32 = 26
 	cXTK_PROP_FOREGROUND                 uint32 = 28
-	cXTK_PROP_FRAME_BACK                 uint32 = 219
-	cXTK_PROP_FRAME_PAGE_KEY             uint32 = 220
-	cXTK_PROP_FRAME_TRANSITION           uint32 = 218
+	cXTK_PROP_FRAME_BACK                 uint32 = 220
+	cXTK_PROP_FRAME_PAGE_KEY             uint32 = 221
+	cXTK_PROP_FRAME_TRANSITION           uint32 = 219
 	cXTK_PROP_GAP                        uint32 = 17
 	cXTK_PROP_GROW                       uint32 = 3
 	cXTK_PROP_HEADER                     uint32 = 119
 	cXTK_PROP_HEIGHT                     uint32 = 2
-	cXTK_PROP_HIDE_ENDS                  uint32 = 193
+	cXTK_PROP_HIDE_ENDS                  uint32 = 194
 	cXTK_PROP_HIDE_SPIN                  uint32 = 100
 	cXTK_PROP_ICON                       uint32 = 13
 	cXTK_PROP_IMAGE_SOURCE               uint32 = 36
@@ -469,15 +470,15 @@ const (
 	cXTK_PROP_ITEM_INVOKED_ENABLED       uint32 = 51
 	cXTK_PROP_ITEM_WIDTH                 uint32 = 48
 	cXTK_PROP_JUSTIFY_CONTENT            uint32 = 16
-	cXTK_PROP_LABEL_POSITION             uint32 = 154
-	cXTK_PROP_LANG                       uint32 = 223
+	cXTK_PROP_LABEL_POSITION             uint32 = 155
+	cXTK_PROP_LANG                       uint32 = 224
 	cXTK_PROP_LARGE_CHANGE               uint32 = 71
 	cXTK_PROP_LAST_BUTTON                uint32 = 90
 	cXTK_PROP_LIGHT_DISMISS              uint32 = 94
-	cXTK_PROP_LINE_X1                    uint32 = 244
-	cXTK_PROP_LINE_X2                    uint32 = 246
-	cXTK_PROP_LINE_Y1                    uint32 = 245
-	cXTK_PROP_LINE_Y2                    uint32 = 247
+	cXTK_PROP_LINE_X1                    uint32 = 245
+	cXTK_PROP_LINE_X2                    uint32 = 247
+	cXTK_PROP_LINE_Y1                    uint32 = 246
+	cXTK_PROP_LINE_Y2                    uint32 = 248
 	cXTK_PROP_MARGIN_BOTTOM              uint32 = 9
 	cXTK_PROP_MARGIN_LEFT                uint32 = 6
 	cXTK_PROP_MARGIN_RIGHT               uint32 = 8
@@ -496,18 +497,18 @@ const (
 	cXTK_PROP_MIN_F64                    uint32 = 40
 	cXTK_PROP_MIN_WIDTH                  uint32 = 143
 	cXTK_PROP_MIN_YEAR                   uint32 = 122
-	cXTK_PROP_MIRROR_RTL                 uint32 = 222
+	cXTK_PROP_MIRROR_RTL                 uint32 = 223
 	cXTK_PROP_MORE_BUTTON_VISIBLE        uint32 = 131
 	cXTK_PROP_MULTILINE                  uint32 = 135
-	cXTK_PROP_NAV_BACK_BUTTON            uint32 = 201
-	cXTK_PROP_NAV_BACK_ENABLED           uint32 = 202
-	cXTK_PROP_NAV_SLOT                   uint32 = 199
+	cXTK_PROP_NAV_BACK_BUTTON            uint32 = 202
+	cXTK_PROP_NAV_BACK_ENABLED           uint32 = 203
+	cXTK_PROP_NAV_SLOT                   uint32 = 200
 	cXTK_PROP_NAV_VISIBILITY             uint32 = 53
 	cXTK_PROP_NEXT_BUTTON                uint32 = 89
-	cXTK_PROP_NINE_GRID_BOTTOM           uint32 = 164
-	cXTK_PROP_NINE_GRID_LEFT             uint32 = 161
-	cXTK_PROP_NINE_GRID_RIGHT            uint32 = 163
-	cXTK_PROP_NINE_GRID_TOP              uint32 = 162
+	cXTK_PROP_NINE_GRID_BOTTOM           uint32 = 165
+	cXTK_PROP_NINE_GRID_LEFT             uint32 = 162
+	cXTK_PROP_NINE_GRID_RIGHT            uint32 = 164
+	cXTK_PROP_NINE_GRID_TOP              uint32 = 163
 	cXTK_PROP_OPEN                       uint32 = 57
 	cXTK_PROP_OPEN_PANE_LENGTH           uint32 = 103
 	cXTK_PROP_ORIENTATION                uint32 = 14
@@ -517,8 +518,8 @@ const (
 	cXTK_PROP_PADDING_RIGHT              uint32 = 20
 	cXTK_PROP_PADDING_TOP                uint32 = 19
 	cXTK_PROP_PANE_PLACEMENT             uint32 = 91
-	cXTK_PROP_PANE_TITLE                 uint32 = 198
-	cXTK_PROP_PATH_DATA                  uint32 = 250
+	cXTK_PROP_PANE_TITLE                 uint32 = 199
+	cXTK_PROP_PATH_DATA                  uint32 = 251
 	cXTK_PROP_PLACEHOLDER                uint32 = 35
 	cXTK_PROP_PLACEHOLDER_F64            uint32 = 106
 	cXTK_PROP_PLACEMENT                  uint32 = 85
@@ -530,32 +531,32 @@ const (
 	cXTK_PROP_PROGRESS_BORDER_WIDTH      uint32 = 134
 	cXTK_PROP_PROGRESS_STATE             uint32 = 114
 	cXTK_PROP_PULL_DIRECTION             uint32 = 61
-	cXTK_PROP_RADIUS_X                   uint32 = 242
-	cXTK_PROP_RADIUS_Y                   uint32 = 243
+	cXTK_PROP_RADIUS_X                   uint32 = 243
+	cXTK_PROP_RADIUS_Y                   uint32 = 244
 	cXTK_PROP_RANGE_END                  uint32 = 117
 	cXTK_PROP_RANGE_START                uint32 = 116
 	cXTK_PROP_READ_ONLY                  uint32 = 96
 	cXTK_PROP_REALIZED_FIRST             uint32 = 140
-	cXTK_PROP_RECTANGLE_SELECTION        uint32 = 160
+	cXTK_PROP_RECTANGLE_SELECTION        uint32 = 161
 	cXTK_PROP_REFRESHING                 uint32 = 64
 	cXTK_PROP_RESIZABLE                  uint32 = 145
 	cXTK_PROP_SCROLL_X                   uint32 = 141
 	cXTK_PROP_SCROLL_Y                   uint32 = 142
-	cXTK_PROP_SECONDARY                  uint32 = 152
+	cXTK_PROP_SECONDARY                  uint32 = 153
 	cXTK_PROP_SECONDARY_TEXT             uint32 = 75
 	cXTK_PROP_SELECTABLE                 uint32 = 139
 	cXTK_PROP_SELECTED                   uint32 = 44
 	cXTK_PROP_SELECTED_INDEX             uint32 = 43
-	cXTK_PROP_SELECTED_RANGES            uint32 = 227
+	cXTK_PROP_SELECTED_RANGES            uint32 = 228
 	cXTK_PROP_SELECTION_MODE             uint32 = 50
-	cXTK_PROP_SETTINGS_VISIBLE           uint32 = 197
+	cXTK_PROP_SETTINGS_VISIBLE           uint32 = 198
 	cXTK_PROP_SEVERITY                   uint32 = 59
-	cXTK_PROP_SHAPE_FILL                 uint32 = 229
-	cXTK_PROP_SHAPE_FILL_GRAD            uint32 = 230
-	cXTK_PROP_SHAPE_POINTS               uint32 = 248
-	cXTK_PROP_SHAPE_STRETCH              uint32 = 241
-	cXTK_PROP_SHAPE_STROKE               uint32 = 231
-	cXTK_PROP_SHAPE_STROKE_GRAD          uint32 = 232
+	cXTK_PROP_SHAPE_FILL                 uint32 = 230
+	cXTK_PROP_SHAPE_FILL_GRAD            uint32 = 231
+	cXTK_PROP_SHAPE_POINTS               uint32 = 249
+	cXTK_PROP_SHAPE_STRETCH              uint32 = 242
+	cXTK_PROP_SHAPE_STROKE               uint32 = 232
+	cXTK_PROP_SHAPE_STROKE_GRAD          uint32 = 233
 	cXTK_PROP_SHOULD_LOOP                uint32 = 112
 	cXTK_PROP_SHOW_BACK                  uint32 = 101
 	cXTK_PROP_SHOW_PANE_TOGGLE           uint32 = 102
@@ -566,19 +567,19 @@ const (
 	cXTK_PROP_SPECTRUM                   uint32 = 132
 	cXTK_PROP_STEP_F32                   uint32 = 34
 	cXTK_PROP_STEP_F64                   uint32 = 42
-	cXTK_PROP_STROKE_DASH_ARRAY          uint32 = 240
-	cXTK_PROP_STROKE_DASH_CAP            uint32 = 237
-	cXTK_PROP_STROKE_DASH_OFFSET         uint32 = 239
-	cXTK_PROP_STROKE_END_CAP             uint32 = 236
-	cXTK_PROP_STROKE_JOIN                uint32 = 238
-	cXTK_PROP_STROKE_MITER_LIMIT         uint32 = 234
-	cXTK_PROP_STROKE_START_CAP           uint32 = 235
-	cXTK_PROP_STROKE_WIDTH               uint32 = 233
+	cXTK_PROP_STROKE_DASH_ARRAY          uint32 = 241
+	cXTK_PROP_STROKE_DASH_CAP            uint32 = 238
+	cXTK_PROP_STROKE_DASH_OFFSET         uint32 = 240
+	cXTK_PROP_STROKE_END_CAP             uint32 = 237
+	cXTK_PROP_STROKE_JOIN                uint32 = 239
+	cXTK_PROP_STROKE_MITER_LIMIT         uint32 = 235
+	cXTK_PROP_STROKE_START_CAP           uint32 = 236
+	cXTK_PROP_STROKE_WIDTH               uint32 = 234
 	cXTK_PROP_SUBTITLE                   uint32 = 73
 	cXTK_PROP_SUFFIX                     uint32 = 79
-	cXTK_PROP_TAB_INDEX                  uint32 = 225
-	cXTK_PROP_TAB_NAV                    uint32 = 226
-	cXTK_PROP_TAB_STOP                   uint32 = 224
+	cXTK_PROP_TAB_INDEX                  uint32 = 226
+	cXTK_PROP_TAB_NAV                    uint32 = 227
+	cXTK_PROP_TAB_STOP                   uint32 = 225
 	cXTK_PROP_TAIL_VISIBILITY            uint32 = 86
 	cXTK_PROP_TEXT                       uint32 = 10
 	cXTK_PROP_TEXT_ALIGN                 uint32 = 27
@@ -10402,6 +10403,22 @@ func (c TreeEl) Itemh(v float32) TreeEl {
 	c.el.setF32(cXTK_PROP_ITEM_HEIGHT, v)
 	return c
 }
+func (c TreeEl) First(v int) TreeEl {
+	c.el.setI32(cXTK_PROP_REALIZED_FIRST, int32(v))
+	return c
+}
+func (c TreeEl) Contentw(v float32) TreeEl {
+	c.el.setF32(cXTK_PROP_CONTENT_WIDTH, v)
+	return c
+}
+func (c TreeEl) X(v float32) TreeEl {
+	c.el.setF32(cXTK_PROP_SCROLL_X, v)
+	return c
+}
+func (c TreeEl) Y(v float32) TreeEl {
+	c.el.setF32(cXTK_PROP_SCROLL_Y, v)
+	return c
+}
 func (c TreeEl) Tabstop(v bool) TreeEl {
 	c.el.setBool(cXTK_PROP_TAB_STOP, v)
 	return c
@@ -10416,6 +10433,10 @@ func (c TreeEl) Tabnav(v TabNav) TreeEl {
 }
 func (c TreeEl) Mode(v TreeSelMode) TreeEl {
 	c.el.setEnum(cXTK_PROP_SELECTION_MODE, uint32(v))
+	return c
+}
+func (c TreeEl) Cells(v int) TreeEl {
+	c.el.setI32(cXTK_PROP_COLUMN_COUNT, int32(v))
 	return c
 }
 func (c TreeEl) M(v float32) TreeEl {
@@ -10458,12 +10479,20 @@ func (c TreeEl) OnSelect(f func(int, bool) Msg) TreeEl {
 	c.el.onIndexBool(cXTK_EVENT_TREE_SELECT, f)
 	return c
 }
+func (c TreeEl) OnScroll(f func(ScrollPos) Msg) TreeEl {
+	c.el.onScroll(cXTK_EVENT_SCROLL, f)
+	return c
+}
 func (c TreeEl) OnKeydown(f func(KeyEvent) Msg) TreeEl {
 	c.el.onKey(cXTK_EVENT_KEY_DOWN, f)
 	return c
 }
 func (c TreeEl) OnKeyup(f func(KeyEvent) Msg) TreeEl {
 	c.el.onKey(cXTK_EVENT_KEY_UP, f)
+	return c
+}
+func (c TreeEl) Item(item func(int) Child) TreeEl {
+	c.el.items(0, item)
 	return c
 }
 func (c TreeEl) Items(items []TreeNode) TreeEl {
@@ -11836,6 +11865,10 @@ func (c TitlebarEl) Icon(v string) TitlebarEl {
 	c.el.setStr(cXTK_PROP_ICON, v)
 	return c
 }
+func (c TitlebarEl) Iconimage(v uint64) TitlebarEl {
+	c.el.setResource(cXTK_PROP_IMAGE_SOURCE, v)
+	return c
+}
 func (c TitlebarEl) Showback(v bool) TitlebarEl {
 	c.el.setBool(cXTK_PROP_SHOW_BACK, v)
 	return c
@@ -13005,6 +13038,22 @@ func (c ColitemEl) Textalign(v TextAlign) ColitemEl {
 	c.el.setEnum(cXTK_PROP_TEXT_ALIGN, uint32(v))
 	return c
 }
+func (c ColitemEl) Pl(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_LEFT, v)
+	return c
+}
+func (c ColitemEl) Pt(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_TOP, v)
+	return c
+}
+func (c ColitemEl) Pr(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_RIGHT, v)
+	return c
+}
+func (c ColitemEl) Pb(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_BOTTOM, v)
+	return c
+}
 func (c ColitemEl) Enabled(v bool) ColitemEl {
 	c.el.setBool(cXTK_PROP_ENABLED, v)
 	return c
@@ -13027,6 +13076,30 @@ func (c ColitemEl) Tabindex(v int) ColitemEl {
 }
 func (c ColitemEl) Tabnav(v TabNav) ColitemEl {
 	c.el.setEnum(cXTK_PROP_TAB_NAV, uint32(v))
+	return c
+}
+func (c ColitemEl) P(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_LEFT, v)
+	c.el.setF32(cXTK_PROP_PADDING_TOP, v)
+	c.el.setF32(cXTK_PROP_PADDING_RIGHT, v)
+	c.el.setF32(cXTK_PROP_PADDING_BOTTOM, v)
+	return c
+}
+func (c ColitemEl) Px(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_LEFT, v)
+	c.el.setF32(cXTK_PROP_PADDING_RIGHT, v)
+	return c
+}
+func (c ColitemEl) Py(v float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_TOP, v)
+	c.el.setF32(cXTK_PROP_PADDING_BOTTOM, v)
+	return c
+}
+func (c ColitemEl) Padding(l, t, r, b float32) ColitemEl {
+	c.el.setF32(cXTK_PROP_PADDING_LEFT, l)
+	c.el.setF32(cXTK_PROP_PADDING_TOP, t)
+	c.el.setF32(cXTK_PROP_PADDING_RIGHT, r)
+	c.el.setF32(cXTK_PROP_PADDING_BOTTOM, b)
 	return c
 }
 func (c ColitemEl) A11y(a A11y) ColitemEl {
@@ -13156,6 +13229,10 @@ func (c CommandbarEl) More(v OverflowButton) CommandbarEl {
 }
 func (c CommandbarEl) Dynamic(v bool) CommandbarEl {
 	c.el.setBool(cXTK_PROP_DYNAMIC_OVERFLOW, v)
+	return c
+}
+func (c CommandbarEl) Flat(v bool) CommandbarEl {
+	c.el.setBool(cXTK_PROP_FLAT, v)
 	return c
 }
 func (c CommandbarEl) Tabstop(v bool) CommandbarEl {

@@ -379,8 +379,51 @@ func regionRev(key uint64) uint64 {
 	return v
 }
 
+type PixelFormat int32
+
+const (
+	PixelBGRA8       PixelFormat = 0
+	PixelRGBA8       PixelFormat = 1
+	PixelBGRA8Premul PixelFormat = 2
+	PixelRGBA8Premul PixelFormat = 3
+)
+
+func validPixels(pixels []byte, width, height, stride uint32) bool {
+	if width == 0 || height == 0 {
+		return false
+	}
+	row := uint64(width) * 4
+	s := row
+	if stride != 0 {
+		s = uint64(stride)
+	}
+	if s < row {
+		return false
+	}
+	need := uint64(height-1)*s + row
+	return uint64(len(pixels)) >= need
+}
+
 func ImageSource(path string) uint64 {
 	return gxImageRespath(path)
+}
+
+func ImagePixels(pixels []byte, width, height, stride uint32, format PixelFormat) uint64 {
+	if !validPixels(pixels, width, height, stride) {
+		return 0
+	}
+	return gxImageRespixels(pixels, width, height, stride, int32(format))
+}
+
+func ImagePixelsUpdate(res uint64, pixels []byte, width, height, stride uint32, format PixelFormat) bool {
+	if !validPixels(pixels, width, height, stride) {
+		return false
+	}
+	return gxImageResupdate(res, pixels, width, height, stride, int32(format))
+}
+
+func ImagePixelsFree(res uint64) {
+	gxImageResfree(res)
 }
 
 func AnimationsEnabled() bool {

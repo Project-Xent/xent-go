@@ -33,8 +33,8 @@ static_assert(XTK_KEY_MOD_ALT == 4 && XTK_KEY_MOD_META == 8 && XTK_KEY_MOD_REPEA
 static_assert(FLUX_BACKDROP_NONE == 0 && FLUX_BACKDROP_MICA == 1, "FluxBackdropType");
 static_assert(FLUX_BACKDROP_MICA_ALT == 2 && FLUX_BACKDROP_ACRYLIC == 3, "FluxBackdropType");
 static_assert(XTK_MIRROR_MAX == 2u && XTK_LOCAL_INVALID == 0xffffffffu, "XTK limits");
-static_assert(XTK_PROP_GROUPS == 159, "XTK_PROP_GROUPS");
-static_assert(XTK_PROP_STYLE_BG == 203 && XTK_PROP_CONNECTED_COORD == 217, "XTK_PROP_STYLE/MOTION/CONNECTED");
+static_assert(XTK_PROP_GROUPS == 160, "XTK_PROP_GROUPS");
+static_assert(XTK_PROP_STYLE_BG == 204 && XTK_PROP_CONNECTED_COORD == 218, "XTK_PROP_STYLE/MOTION/CONNECTED");
 
 typedef uintptr_t (*GxFrameCb)(uintptr_t rt_handle);
 typedef uintptr_t (*GxEventCb)(uintptr_t handle, GxEvent *ev);
@@ -165,6 +165,7 @@ static void op_set_callbacks(GxCall *c) {
 static void op_use_ctrl(GxCall *c) {
 	if (c->u32 [0] == XTK_CTRL_GROUPHEADER) flux_controls_use(&flux_ctrl_groupheader);
 	else if (c->u32 [0] == XTK_CTRL_LISTITEM) flux_controls_use(&flux_ctrl_listitem);
+	else if (c->u32 [0] == XTK_CTRL_TREEITEM) flux_controls_use(&flux_ctrl_treeitem);
 }
 
 static void op_app_create(GxCall *c) {
@@ -496,6 +497,23 @@ static void op_set_tree(GxCall *c) {
 
 static void op_image_respath(GxCall *c) { c->ret [0] = flux_image_respath(( char const * ) c->ptr [0]); }
 
+static void op_image_respixels(GxCall *c) {
+	c->ret [0] = flux_image_respixels(
+	  ( void const * ) c->ptr [0], c->u32 [0], c->u32 [1], c->u32 [2], ( FluxPixelFormat ) c->i64 [0]
+	);
+}
+
+static void op_image_resupdate(GxCall *c) {
+	c->ret [0] = flux_image_resupdate(
+				   ( XtkResource ) c->i64 [0], ( void const * ) c->ptr [0], c->u32 [0], c->u32 [1], c->u32 [2],
+				   ( FluxPixelFormat ) c->i64 [1]
+				 )
+	             ? 1u
+	             : 0u;
+}
+
+static void op_image_resfree(GxCall *c) { flux_image_resfree(( XtkResource ) c->i64 [0]); }
+
 static void op_animations_enabled(GxCall *c) { c->ret [0] = flux_animations_enabled() ? 1u : 0u; }
 
 static void op_set_animations(GxCall *c) { flux_anim_override(( int ) c->i64 [0]); }
@@ -766,6 +784,9 @@ static GxOpFn const g_ops [] = {
   [GX_OP_SET_NAV]             = op_set_nav,
   [GX_OP_SET_TREE]            = op_set_tree,
   [GX_OP_IMAGE_RESPATH]       = op_image_respath,
+  [GX_OP_IMAGE_RESPIXELS]     = op_image_respixels,
+  [GX_OP_IMAGE_RESUPDATE]     = op_image_resupdate,
+  [GX_OP_IMAGE_RESFREE]       = op_image_resfree,
   [GX_OP_ANIMATIONS_ENABLED]  = op_animations_enabled,
   [GX_OP_SET_ANIMATIONS]      = op_set_animations,
   [GX_OP_SYSTEM_DARK]         = op_system_dark,

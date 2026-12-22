@@ -45,22 +45,22 @@ const (
 	cXTK_MIRROR_MAX    = 2
 	cXTK_LOCAL_INVALID = uint32(0xffffffff)
 
-	cXTK_PROP_GROUPS            uint32 = 159
-	cXTK_PROP_STYLE_BG          uint32 = 203
-	cXTK_PROP_STYLE_BORDER      uint32 = 204
-	cXTK_PROP_STYLE_RADIUS      uint32 = 205
-	cXTK_PROP_STYLE_BORDER_W    uint32 = 206
-	cXTK_PROP_STYLE_OPACITY     uint32 = 207
-	cXTK_PROP_STYLE_TX          uint32 = 208
-	cXTK_PROP_STYLE_TY          uint32 = 209
-	cXTK_PROP_STYLE_SX          uint32 = 210
-	cXTK_PROP_STYLE_SY          uint32 = 211
-	cXTK_PROP_STYLE_ROTATION    uint32 = 212
-	cXTK_PROP_MOTION_IMPLICIT   uint32 = 213
-	cXTK_PROP_MOTION_ENTER_EXIT uint32 = 214
-	cXTK_PROP_CONNECTED_KEY     uint32 = 215
-	cXTK_PROP_CONNECTED_CONFIG  uint32 = 216
-	cXTK_PROP_CONNECTED_COORD   uint32 = 217
+	cXTK_PROP_GROUPS            uint32 = 160
+	cXTK_PROP_STYLE_BG          uint32 = 204
+	cXTK_PROP_STYLE_BORDER      uint32 = 205
+	cXTK_PROP_STYLE_RADIUS      uint32 = 206
+	cXTK_PROP_STYLE_BORDER_W    uint32 = 207
+	cXTK_PROP_STYLE_OPACITY     uint32 = 208
+	cXTK_PROP_STYLE_TX          uint32 = 209
+	cXTK_PROP_STYLE_TY          uint32 = 210
+	cXTK_PROP_STYLE_SX          uint32 = 211
+	cXTK_PROP_STYLE_SY          uint32 = 212
+	cXTK_PROP_STYLE_ROTATION    uint32 = 213
+	cXTK_PROP_MOTION_IMPLICIT   uint32 = 214
+	cXTK_PROP_MOTION_ENTER_EXIT uint32 = 215
+	cXTK_PROP_CONNECTED_KEY     uint32 = 216
+	cXTK_PROP_CONNECTED_CONFIG  uint32 = 217
+	cXTK_PROP_CONNECTED_COORD   uint32 = 218
 )
 
 const (
@@ -99,6 +99,9 @@ const (
 	gxOpSetTree
 
 	gxOpImageRespath
+	gxOpImageRespixels
+	gxOpImageResupdate
+	gxOpImageResfree
 	gxOpAnimationsEnabled
 	gxOpSetAnimations
 	gxOpSystemDark

@@ -435,7 +435,9 @@ func (e El) items(count int, fn func(int) Child) {
 	if count < 0 {
 		count = 0
 	}
-	e.setI32(cXTK_PROP_ITEM_COUNT, int32(count))
+	if e.arena.els[e.id].ty != cXTK_CTRL_TREE {
+		e.setI32(cXTK_PROP_ITEM_COUNT, int32(count))
+	}
 	a, lift := e.arena, curBuild.lift
 	idx := uint32(len(a.items))
 	a.items = append(a.items, func(i int) uint32 {

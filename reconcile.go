@@ -412,8 +412,8 @@ func clampWindow(first, last, lanes, count int32) (int32, int32) {
 	return first - first%lanes, last
 }
 
-func (r *reconciler) realizeItem(id uint32, itemFn itemBuildFn, rowIndex, itemIndex, span int) {
-	row := r.arena.push(cXTK_CTRL_LISTITEM)
+func (r *reconciler) realizeItem(id uint32, rowTy uint32, itemFn itemBuildFn, rowIndex, itemIndex, span int) {
+	row := r.arena.push(rowTy)
 	r.arena.els[row].hasKey = true
 	r.arena.els[row].key = uint64(rowIndex % span)
 	kid := itemFn(itemIndex)
@@ -461,8 +461,19 @@ func (r *reconciler) realizeGrouped(id uint32, itemFn itemBuildFn, groups *group
 			r.realizeHeader(id, headerFn, int(g))
 			continue
 		}
-		r.realizeItem(id, itemFn, int(i), int(a), span)
+		r.realizeItem(id, cXTK_CTRL_LISTITEM, itemFn, int(i), int(a), span)
 	}
+}
+
+func treeFlatCount(nodes []TreeNode) int32 {
+	var total int32
+	for _, n := range nodes {
+		total++
+		if n.Expanded && len(n.Children) > 0 {
+			total += treeFlatCount(n.Children)
+		}
+	}
+	return total
 }
 
 func (r *reconciler) realize(id uint32, win *windowState) {
@@ -470,27 +481,44 @@ func (r *reconciler) realize(id uint32, win *windowState) {
 	if it == nil {
 		return
 	}
-	groups := r.arena.els[id].groups
-	count := int32(it.count)
-	if groups != nil {
-		total := int32(0)
-		for _, c := range groups.counts {
-			total += c
+	isTree := r.arena.els[id].ty == cXTK_CTRL_TREE
+	var groups *groupsSpec
+	var count int32
+	if isTree {
+		if m := r.arena.els[id].model; m != nil && m.kind == modelTree {
+			count = treeFlatCount(m.tree)
 		}
-		count = total + int32(len(groups.counts))
-		r.arena.setProp(id, cXTK_PROP_ITEM_COUNT, i32Value(total))
+	} else {
+		groups = r.arena.els[id].groups
+		count = int32(it.count)
+		if groups != nil {
+			total := int32(0)
+			for _, c := range groups.counts {
+				total += c
+			}
+			count = total + int32(len(groups.counts))
+			r.arena.setProp(id, cXTK_PROP_ITEM_COUNT, i32Value(total))
+		}
+	}
+	if count <= 0 {
+		r.arena.setProp(id, cXTK_PROP_REALIZED_FIRST, i32Value(0))
+		return
 	}
 	first, last := r.computeWindow(id, win, groups, count)
 	r.arena.setProp(id, cXTK_PROP_REALIZED_FIRST, i32Value(first))
 	itemFn := r.arena.items[it.fn]
 	span := max(1, int(last-first+1))
-	gxUseCtrl(cXTK_CTRL_LISTITEM)
+	rowTy := cXTK_CTRL_LISTITEM
+	if isTree {
+		rowTy = cXTK_CTRL_TREEITEM
+	}
+	gxUseCtrl(rowTy)
 	if groups != nil {
 		r.realizeGrouped(id, itemFn, groups, first, last, span)
 		return
 	}
 	for i := int(first); i <= int(last); i++ {
-		r.realizeItem(id, itemFn, i, i, span)
+		r.realizeItem(id, rowTy, itemFn, i, i, span)
 	}
 }
 

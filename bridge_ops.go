@@ -183,6 +183,37 @@ func gxImageRespath(path string) uint64 {
 	return c.ret[0]
 }
 
+func gxImageRespixels(pixels []byte, w, h, stride uint32, format int32) uint64 {
+	c := gxCall{op: gxOpImageRespixels}
+	c.ptr[0] = slicePtrU8(pixels)
+	c.u32[0] = w
+	c.u32[1] = h
+	c.u32[2] = stride
+	c.i64[0] = int64(format)
+	gxExec(&c)
+	runtime.KeepAlive(pixels)
+	return c.ret[0]
+}
+
+func gxImageResupdate(res uint64, pixels []byte, w, h, stride uint32, format int32) bool {
+	c := gxCall{op: gxOpImageResupdate}
+	c.ptr[0] = slicePtrU8(pixels)
+	c.u32[0] = w
+	c.u32[1] = h
+	c.u32[2] = stride
+	c.i64[0] = int64(res)
+	c.i64[1] = int64(format)
+	gxExec(&c)
+	runtime.KeepAlive(pixels)
+	return c.ret[0] != 0
+}
+
+func gxImageResfree(res uint64) {
+	c := gxCall{op: gxOpImageResfree}
+	c.i64[0] = int64(res)
+	gxExec(&c)
+}
+
 func gxAnimationsEnabled() bool {
 	c := gxCall{op: gxOpAnimationsEnabled}
 	gxExec(&c)
