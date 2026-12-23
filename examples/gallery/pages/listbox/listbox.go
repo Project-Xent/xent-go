@@ -20,30 +20,35 @@ type State struct {
 
 func New() *State { return &State{sel: -1} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case selectMsg:
 		s.sel = int(m)
 	}
+	return nil
 }
 
-func listboxRow(i int) xent.Child {
-	return xent.Text(fonts[i])
+func listboxRow(i int) xent.Element {
+	return xent.Text{Text: fonts[i]}
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	status := "Pick a font."
 	if s.sel >= 0 && s.sel < len(fonts) {
 		status = fmt.Sprintf("Font: %s", fonts[s.sel])
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header("ListBox", "The bordered list surface with accent-filled selection."),
 		common.Example(
 			"Selection fills the row with the accent at WinUI's 0.6/0.8/0.9 opacities.",
-			xent.Row().Gap(16).Wrap(xent.FlexWrapWrap).Children(
-				xent.Listbox().W(260).H(320).Itemh(40).Sel(s.sel).OnSelect(func(i int) xent.Msg { return selectMsg(i) }).Items(len(fonts), listboxRow),
-				xent.Text(status).Fontsize(13),
-			),
+			xent.Row{Gap: 16, Wrap: true, Children: xent.Elements{
+				xent.ListBox{
+					Width: 260, Height: 320, ItemHeight: 40, SelectedIndex: s.sel,
+					OnSelect: func(i int) xent.Msg { return selectMsg(i) },
+					Count:    len(fonts), Item: listboxRow,
+				},
+				xent.Text{Text: status, FontSize: 13},
+			}},
 		),
-	)
+	}}
 }

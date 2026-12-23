@@ -11,7 +11,7 @@ const SearchLimit = 8
 func NavItems() []xent.NavItem {
 	out := make([]xent.NavItem, len(Entries))
 	for i, e := range Entries {
-		out[i] = xent.NavItem{Kind: e.Kind, Icon: e.Icon, Label: e.Label}
+		out[i] = xent.NavItem{Kind: e.Kind, Text: e.Label, Icon: e.Icon}
 	}
 	return out
 }
@@ -28,51 +28,56 @@ func IsCategory(p Page) bool {
 	return Entries[p].Blurb != ""
 }
 
-func Header(title, text string) xent.Child {
-	return xent.Column().Gap(8).Children(
-		xent.Text(title).Fontsize(28).Fontweight(xent.FontWeightSemiBold),
-		xent.Text(text).Fontsize(13),
-	)
+func Header(title, text string) xent.Element {
+	return xent.Column{Gap: 8, Children: xent.Elements{
+		xent.Text{Text: title, FontSize: 28, FontWeight: xent.FontWeightSemiBold},
+		xent.Text{Text: text, FontSize: 13},
+	}}
 }
 
-func Example(caption string, content xent.Child) xent.Child {
-	return xent.Column().Gap(8).Items(xent.FlexAlignStretch).Children(
-		xent.Text(caption).Fontsize(14),
+func Example(caption string, content xent.Element) xent.Element {
+	return xent.Column{Gap: 8, AlignItems: xent.AlignStretch, Children: xent.Elements{
+		xent.Text{Text: caption, FontSize: 14},
 		content,
-	)
+	}}
 }
 
-func Output(value string) xent.Child {
-	return xent.Column().Gap(4).W(260).Children(
-		xent.Text("Output:").Fontsize(12).Fontweight(xent.FontWeightSemiBold),
-		xent.Text(value).Fontsize(14),
-	)
+func Output(value string) xent.Element {
+	return xent.Column{Gap: 4, Width: 260, Children: xent.Elements{
+		xent.Text{Text: "Output:", FontSize: 12, FontWeight: xent.FontWeightSemiBold},
+		xent.Text{Text: value, FontSize: 14},
+	}}
 }
 
-func Card(kids ...xent.Child) xent.Child {
-	return xent.Card().Children(kids...)
+func Card(kids ...xent.Element) xent.Element {
+	return xent.Card{Children: kids}
 }
 
-func Demo(controls []xent.Child, out string) xent.Child {
+func Demo(controls xent.Elements, out string) xent.Element {
 	return demoWith(controls, Output(out))
 }
 
-func Plain(controls ...xent.Child) xent.Child {
+func Plain(controls ...xent.Element) xent.Element {
 	return demoWith(controls, nil)
 }
 
-func demoWith(controls []xent.Child, out xent.Child) xent.Child {
-	items := xent.Row().Gap(16).Items(xent.FlexAlignCenter).Wrap(xent.FlexWrapWrap).Extend(controls)
-	return xent.Card().Items(xent.FlexAlignStretch).Fill(true).Child(
-		xent.Row().Gap(16).Items(xent.FlexAlignCenter).Justify(xent.FlexJustifySpaceBetween).Fill(true).Wrap(xent.FlexWrapWrap).Children(items, out),
-	)
+func demoWith(controls xent.Elements, out xent.Element) xent.Element {
+	return xent.Card{AlignItems: xent.AlignStretch, Fill: true, Children: xent.Elements{
+		xent.Row{
+			Gap: 16, AlignItems: xent.AlignCenter, Justify: xent.JustifySpaceBetween, Fill: true, Wrap: true,
+			Children: xent.Elements{
+				xent.Row{Gap: 16, AlignItems: xent.AlignCenter, Wrap: true, Children: controls},
+				out,
+			},
+		},
+	}}
 }
 
-func Category(p Page) xent.Child {
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+func Category(p Page) xent.Element {
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		Header(Label(p), Blurb(p)),
-		xent.Text("Expand this group in the navigation pane to pick a control.").Fontsize(13),
-	)
+		xent.Text{Text: "Expand this group in the navigation pane to pick a control.", FontSize: 13},
+	}}
 }
 
 func asciiAlnumLower(c byte) byte {

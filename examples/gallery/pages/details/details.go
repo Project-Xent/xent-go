@@ -12,7 +12,7 @@ import (
 
 const (
 	cols            = 4
-	cellPad float32 = 8
+	cellPad float64 = 8
 )
 
 var headers = [cols]string{"Name", "Date modified", "Type", "Size"}
@@ -41,7 +41,7 @@ type sortMsg int
 
 type resizeMsg struct {
 	col   int
-	width float32
+	width float64
 }
 
 type fitMsg int
@@ -51,21 +51,25 @@ type reorderMsg struct {
 	to  int
 }
 
-type scrollMsg float32
+type scrollMsg float64
 
 type ctxMsg struct {
 	act  string
 	name string
 }
 
+type toggleColMsg int
+type fitAllMsg struct{}
+
 type State struct {
 	sort    int
 	desc    bool
 	order   [cols]int
-	widths  [cols]float32
-	scrollX float32
+	widths  [cols]float64
+	scrollX float64
 	ctxAct  string
 	ctxName string
+	hidden  [cols]bool
 }
 
 func New() *State {
@@ -73,18 +77,18 @@ func New() *State {
 		sort:   0,
 		desc:   false,
 		order:  [cols]int{0, 1, 2, 3},
-		widths: [cols]float32{340, 280, 240, 200},
+		widths: [cols]float64{340, 280, 240, 200},
 	}
 }
 
-func fitWidth(col int) float32 {
+func fitWidth(col int) float64 {
 	longest := len(headers[col])
 	for _, r := range data {
 		if len(r.cells[col]) > longest {
 			longest = len(r.cells[col])
 		}
 	}
-	return float32(longest)*7.0 + 36.0 + 12.0
+	return float64(longest)*7 + 36 + 12
 }
 
 func (s *State) toggleSort(col int) {
@@ -96,27 +100,27 @@ func (s *State) toggleSort(col int) {
 	s.sort = col
 }
 
-func (s *State) reorder(col, to int) {
-	if to < 0 || to >= cols || slices.Index(s.order[:], col) < 0 {
-		return
-	}
-	var next [cols]int
-	pos := 0
-	for _, c := range s.order {
-		if c == col {
-			continue
+func (s *State) visible() []int {
+	out := make([]int, 0, cols)
+	for _, col := range s.order {
+		if !s.hidden[col] {
+			out = append(out, col)
 		}
-		if pos == to {
-			pos++
-		}
-		next[pos] = c
-		pos++
 	}
-	next[to] = col
-	s.order = next
+	return out
 }
 
-func (s *State) resize(col int, w float32) {
+func (s *State) reorder(col, to int) {
+	from, vis := slices.Index(s.order[:], col), s.visible()
+	if from < 0 || to < 0 || to >= len(vis) {
+		return
+	}
+	at := slices.Index(s.order[:], vis[to])
+	rest := slices.Delete(slices.Clone(s.order[:]), from, from+1)
+	copy(s.order[:], slices.Insert(rest, at, col))
+}
+
+func (s *State) resize(col int, w float64) {
 	if col >= 0 && col < cols {
 		s.widths[col] = w
 	}
@@ -128,7 +132,7 @@ func (s *State) fit(col int) {
 	}
 }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case sortMsg:
 		s.toggleSort(int(m))
@@ -139,11 +143,20 @@ func (s *State) Update(msg xent.Msg) {
 	case reorderMsg:
 		s.reorder(m.col, m.to)
 	case scrollMsg:
-		s.scrollX = float32(m)
+		s.scrollX = float64(m)
 	case ctxMsg:
 		s.ctxAct = m.act
 		s.ctxName = m.name
+	case toggleColMsg:
+		if m > 0 && m < cols {
+			s.hidden[m] = !s.hidden[m]
+		}
+	case fitAllMsg:
+		for _, col := range s.visible() {
+			s.fit(col)
+		}
 	}
+	return nil
 }
 
 func compareRows(a, b, col int, desc bool) int {
@@ -170,78 +183,125 @@ func sortedRows(s *State) []int {
 	return rows
 }
 
-func column(s *State, col int) xent.Child {
+func align(col int) xent.TextAlign {
+	if col == 3 {
+		return xent.TextAlignRight
+	}
+	return xent.TextAlignLeft
+}
+
+func columnMenu(s *State) xent.Menu {
+	var menu xent.Menu
+	for col := 1; col < cols; col++ {
+		menu = append(menu, xent.MenuItem{
+			Text: headers[col], Kind: xent.MenuItemKindToggle, Checked: !s.hidden[col], OnClick: toggleColMsg(col),
+		})
+	}
+	return append(menu, xent.MenuSeparator{},
+		xent.MenuItem{Text: "Size all columns to fit", Icon: "AutoEnhanceOn", OnClick: fitAllMsg{}})
+}
+
+func toolbar(s *State) xent.Element {
+	kids := make(xent.Elements, 0, cols)
+	for col := 1; col < cols; col++ {
+		kids = append(kids, xent.CheckBox{
+			Text: headers[col], Checked: !s.hidden[col],
+			OnChange: func(bool) xent.Msg { return toggleColMsg(col) },
+		})
+	}
+	kids = append(kids, xent.Button{Text: "Size all to fit", OnClick: fitAllMsg{}})
+	return xent.Row{Gap: 12, AlignItems: xent.AlignCenter, Wrap: true, Children: kids}
+}
+
+func column(s *State, col int) xent.ColumnHeaderItem {
 	dir := xent.SortDirectionNone
 	if s.sort == col && s.desc {
 		dir = xent.SortDirectionDescending
 	} else if s.sort == col {
 		dir = xent.SortDirectionAscending
 	}
-	return xent.Colitem(headers[col]).
-		W(s.widths[col]).
-		Sort(dir).
-		OnInvoke(sortMsg(col)).
-		OnResize(func(w float32) xent.Msg { return resizeMsg{col: col, width: w} }).
-		OnFit(fitMsg(col)).
-		OnReorder(func(to int) xent.Msg { return reorderMsg{col: col, to: to} })
+	return xent.ColumnHeaderItem{
+		Text: headers[col], Width: s.widths[col], MinWidth: 80, MaxWidth: 480, TextAlign: align(col),
+		Sort: dir, OnClick: sortMsg(col),
+		OnResize:  func(w float64) xent.Msg { return resizeMsg{col: col, width: w} },
+		OnFit:     fitMsg(col),
+		OnReorder: func(to int) xent.Msg { return reorderMsg{col: col, to: to} },
+	}
 }
 
-func detailsRow(s *State, rows []int, index int) xent.Child {
+func detailsRow(s *State, rows []int, index int) xent.Element {
 	name := data[rows[index]].cells[0]
-	cells := make([]xent.Child, cols)
-	for i, col := range s.order {
-		fs := float32(14)
+	vis := s.visible()
+	cells := make(xent.Elements, len(vis))
+	for i, col := range vis {
+		fs := 14.0
 		if col > 0 {
 			fs = 12
 		}
-		cells[i] = xent.Text(data[rows[index]].cells[col]).
-			W(s.widths[col] - cellPad).
-			Ml(cellPad).
-			Fontsize(fs).
-			Textwrap(false).
-			Trim(xent.TextTrimChar)
+		cells[i] = xent.Text{
+			Text: data[rows[index]].cells[col], Width: s.widths[col] - 2*cellPad, FontSize: fs, TextAlign: align(col),
+			NoWrap: true, Trimming: xent.TextTrimmingCharEllipsis,
+			Margin: xent.XY(cellPad, 0),
+		}
 	}
-	return xent.Row().Items(xent.FlexAlignCenter).Extend(cells).ContextMenu(
-		xent.Menuitem("Open item").Icon("OpenInNewWindow").OnInvoke(ctxMsg{act: "Open item", name: name}),
-		xent.Menuitem("Copy name").Icon("Copy").OnInvoke(ctxMsg{act: "Copy name", name: name}),
-		xent.Menusep(),
-		xent.Menuitem("Properties").Icon("Info").OnInvoke(ctxMsg{act: "Properties", name: name}),
-	)
+	return xent.Row{
+		AlignItems: xent.AlignCenter,
+		ContextMenu: xent.Menu{
+			xent.MenuItem{Text: "Open item", Icon: "OpenInNewWindow", OnClick: ctxMsg{act: "Open", name: name}},
+			xent.MenuItem{Text: "Copy name", Icon: "Copy", OnClick: ctxMsg{act: "Copy", name: name}},
+			xent.MenuSeparator{},
+			xent.MenuItem{Text: "Properties", Icon: "Info", OnClick: ctxMsg{act: "Properties", name: name}},
+		},
+		Children: cells,
+	}
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	rows := sortedRows(s)
-	heads := make([]xent.Child, cols)
-	var totalW float32
-	for i, col := range s.order {
+	vis := s.visible()
+	heads := make([]xent.ColumnHeaderItem, len(vis))
+	var totalW float64
+	for i, col := range vis {
 		heads[i] = column(s, col)
 		totalW += s.widths[col]
 	}
-	header := xent.Colheader().Ml(16).Mr(12).X(s.scrollX).
-		OnScroll(func(p xent.ScrollPos) xent.Msg { return scrollMsg(p.X) }).
-		Extend(heads)
-	list := xent.List().H(380).Itemh(36).Contentw(totalW+28).
-		X(s.scrollX).Y(float32(math.NaN())).
-		OnScroll(func(p xent.ScrollPos) xent.Msg { return scrollMsg(p.X) }).
-		Items(len(rows), func(i int) xent.Child {
+	header := xent.ColumnHeader{
+		ScrollX:     s.scrollX,
+		OnScroll:    func(p xent.ScrollPos) xent.Msg { return scrollMsg(p.X) },
+		Margin:      xent.Insets{Left: 16, Right: 12},
+		Columns:     heads,
+		ContextMenu: columnMenu(s),
+	}
+	list := xent.ListView{
+		Height: 380, ItemHeight: 36, ContentWidth: totalW + 28, ScrollX: s.scrollX,
+		ScrollY:  math.NaN(),
+		OnScroll: func(p xent.ScrollPos) xent.Msg { return scrollMsg(p.X) },
+		Count:    len(rows),
+		Item: func(i int) xent.Element {
 			return detailsRow(s, rows, i)
-		})
-	table := xent.Card().Items(xent.FlexAlignStretch).ContextMenu(
-		xent.Menuitem("Reset sort").Icon("Sort").OnInvoke(sortMsg(0)),
-		xent.Menuitem("Fit first column").Icon("AutoEnhanceOn").OnInvoke(fitMsg(0)),
-	).Child(xent.Column().Items(xent.FlexAlignStretch).Children(header, list))
-	status := fmt.Sprintf("Scroll X: %.0f px | Right-click any row for ContextFlyout", s.scrollX)
+		},
+	}
+	table := xent.Column{AlignItems: xent.AlignStretch, Children: xent.Elements{header, list}}
+	status := fmt.Sprintf("Scroll X: %.0f px | Right-click header to toggle columns, Tab to splitter or Alt+Left/Right to reorder", s.scrollX)
 	if s.ctxAct != "" {
 		status = fmt.Sprintf("Scroll X: %.0f px | Context menu: %s %q", s.scrollX, s.ctxAct, s.ctxName)
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header("Details header", "File Explorer's column header over a virtualized list, horizontally synced."),
 		common.Example(
-			"Click a header to sort, drag/Shift+wheel to scroll header & list together, right-click any row.",
-			xent.Column().Gap(8).Items(xent.FlexAlignStretch).Children(
-				table,
-				xent.Text(status).Fontsize(12),
-			),
+			"Click to sort, drag/double-click/keyboard splitter to resize, drag or Alt+Left/Right to reorder.",
+			xent.Column{
+				Gap: 8, AlignItems: xent.AlignStretch,
+				ContextMenu: xent.Menu{
+					xent.MenuItem{Text: "Reset sort", Icon: "Sort", OnClick: sortMsg(0)},
+					xent.MenuItem{Text: "Size all to fit", Icon: "AutoEnhanceOn", OnClick: fitAllMsg{}},
+				},
+				Children: xent.Elements{
+					toolbar(s),
+					table,
+					xent.Text{Text: status, FontSize: 12},
+				},
+			},
 		),
-	)
+	}}
 }

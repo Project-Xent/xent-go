@@ -8,25 +8,34 @@ import (
 )
 
 type rateMsg float64
+type glyphMsg float64
 
 type State struct {
 	value float64
+	glyph float64
 }
 
-func New() *State { return &State{value: -1.0} }
+func New() *State { return &State{value: -1, glyph: -1} }
 
-func (s *State) Update(msg xent.Msg) {
-	if m, ok := msg.(rateMsg); ok {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
+	switch m := msg.(type) {
+	case rateMsg:
 		s.value = float64(m)
+	case glyphMsg:
+		s.glyph = float64(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
-	out := "Unset (-1). Click a star to rate."
-	if s.value >= 0.0 {
-		out = fmt.Sprintf("Value: %.0f", s.value)
+func rated(value float64) string {
+	if value >= 0 {
+		return fmt.Sprintf("Value: %.0f", value)
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return "Unset (-1). Click a star to rate."
+}
+
+func (s *State) View() xent.Element {
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"RatingControl",
 			"A star strip: hovering previews the prospective rating under the pointer, a click commits, and re-clicking the current rating clears it back to unset (-1).",
@@ -34,20 +43,35 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"An interactive RatingControl with a caption.",
 			common.Demo(
-				[]xent.Child{
-					xent.Rating().Value(s.value).Clear(true).Text("Your rating").OnRating(func(v float64, _ int) xent.Msg { return rateMsg(v) }),
+				xent.Elements{
+					xent.RatingControl{
+						Value: s.value, ClearEnabled: true, Text: "Your rating",
+						OnChange: func(v float64) xent.Msg { return rateMsg(v) },
+					},
 				},
-				out,
+				rated(s.value),
 			),
 		),
 		common.Example(
 			"Read-only, displaying a fractional average as a partial fill.",
 			common.Demo(
-				[]xent.Child{
-					xent.Rating().Value(3.5).Readonly(true).Text("154 ratings"),
+				xent.Elements{
+					xent.RatingControl{Value: 3.5, ReadOnly: true, Text: "154 ratings"},
 				},
 				"Value: 3.5",
 			),
 		),
-	)
+		common.Example(
+			"Custom ItemInfo glyphs.",
+			common.Demo(
+				xent.Elements{
+					xent.RatingControl{
+						Value: s.glyph, ClearEnabled: true, Glyph: "\uEB52", UnsetGlyph: "\uEB51",
+						OnChange: func(v float64) xent.Msg { return glyphMsg(v) },
+					},
+				},
+				rated(s.glyph),
+			),
+		),
+	}}
 }

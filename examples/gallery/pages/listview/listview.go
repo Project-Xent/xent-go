@@ -75,7 +75,7 @@ type State struct {
 
 func New() *State { return &State{sel: -1, multiLead: -1} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case selectMsg:
 		s.sel = int(m)
@@ -93,15 +93,16 @@ func (s *State) Update(msg xent.Msg) {
 			s.multiLead = -1
 		}
 	}
+	return nil
 }
 
-func listRow(i int) xent.Child {
+func listRow(i int) xent.Element {
 	first := firstNames[i%len(firstNames)]
 	last := lastNames[(i/7)%len(lastNames)]
-	return xent.Row().Gap(12).Children(
-		xent.Text(strconv.Itoa(i)).W(64).Fontsize(12),
-		xent.Text(fmt.Sprintf("%s %s", first, last)),
-	)
+	return xent.Row{Gap: 12, Children: xent.Elements{
+		xent.Text{Text: strconv.Itoa(i), Width: 64, FontSize: 12},
+		xent.Text{Text: fmt.Sprintf("%s %s", first, last)},
+	}}
 }
 
 func noteText(index int) string {
@@ -113,22 +114,22 @@ func noteText(index int) string {
 	return strings.Join(parts, " ") + "."
 }
 
-func noteRow(i int) xent.Child {
-	return xent.Column().Gap(2).Py(8).Items(xent.FlexAlignStretch).Children(
-		xent.Text(fmt.Sprintf("Note %d", i)).Fontweight(xent.FontWeightSemiBold),
-		xent.Text(noteText(i)).Fontsize(13),
-	)
+func noteRow(i int) xent.Element {
+	return xent.Column{Gap: 2, AlignItems: xent.AlignStretch, Padding: xent.XY(0, 8), Children: xent.Elements{
+		xent.Text{Text: fmt.Sprintf("Note %d", i), FontWeight: xent.FontWeightSemiBold},
+		xent.Text{Text: noteText(i), FontSize: 13},
+	}}
 }
 
-func contactHeader(group int) xent.Child {
-	return xent.Text(string(byte('A' + group)))
+func contactHeader(group int) xent.Element {
+	return xent.Text{Text: string(byte('A' + group))}
 }
 
-func contactRow(i int) xent.Child {
-	return xent.Text(contactNames[i])
+func contactRow(i int) xent.Element {
+	return xent.Text{Text: contactNames[i]}
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	status := "Nothing selected yet."
 	if s.sel >= 0 {
 		status = fmt.Sprintf("Selected row: %d", s.sel)
@@ -145,41 +146,61 @@ func (s *State) View() xent.Child {
 		}
 		multiStatus = fmt.Sprintf(
 			"Lead: %d | Selected: %d | Ranges: [%s] | contains(2): %v",
-			s.multiLead, xent.SelRangesCount(s.multiRanges), strings.Join(parts, ", "), xent.SelRangesHas(s.multiRanges, 2),
+			s.multiLead, xent.SelectionCount(s.multiRanges), strings.Join(parts, ", "), xent.SelectionContains(s.multiRanges, 2),
 		)
 	} else if s.multiLead >= 0 {
 		multiStatus = fmt.Sprintf("Lead: row %d | Selected: 0", s.multiLead)
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"ListView",
 			"A virtualized list: 100,000 rows, but only the viewport's worth of controls exist. Scrolling recycles rows in place.",
 		),
 		common.Example(
 			"Click a row to select it.",
-			xent.Column().Gap(12).Items(xent.FlexAlignStretch).Children(
-				xent.List().H(420).Itemh(40).Sel(s.sel).OnSelect(func(i int) xent.Msg { return selectMsg(i) }).Items(100_000, listRow),
-				xent.Text(status).Fontsize(13),
-			),
+			xent.Column{Gap: 12, AlignItems: xent.AlignStretch, Children: xent.Elements{
+				xent.ListView{
+					Height: 420, ItemHeight: 40, SelectedIndex: s.sel,
+					OnSelect: func(i int) xent.Msg { return selectMsg(i) },
+					Count:    100_000, Item: listRow,
+				},
+				xent.Text{Text: status, FontSize: 13},
+			}},
 		),
 		common.Example(
 			"SelectionMode Extended: Ctrl+click toggles, Shift+click ranges, Ctrl+A selects all. Drag from the empty area below the rows to box-select; Ctrl inverts, Shift extends.",
-			xent.Column().Gap(12).Items(xent.FlexAlignStretch).Children(
-				xent.List().H(600).Itemh(40).Mode(xent.ListSelModeExtended).Rectsel(true).Selranges(s.multiRanges).OnSelect(func(i int) xent.Msg { return multiMsg(i) }).OnSelectranges(func(rs []xent.SelRange, lead int) xent.Msg { return rangesMsg{rs, lead} }).Items(12, listRow),
-				xent.Row().Gap(8).Children(
-					xent.Button("Select [1..3, 6..7]").OnInvoke(presetMsg(true)),
-					xent.Button("Clear selection").OnInvoke(presetMsg(false)),
-				),
-				xent.Text(multiStatus).Fontsize(13),
-			),
+			xent.Column{Gap: 12, AlignItems: xent.AlignStretch, Children: xent.Elements{
+				xent.ListView{
+					Height: 600, ItemHeight: 40, SelectionMode: xent.SelectionModeExtended,
+					RectangleSelection: true, SelectedRanges: s.multiRanges,
+					OnSelect:       func(i int) xent.Msg { return multiMsg(i) },
+					OnSelectRanges: func(rs []xent.SelRange, lead int) xent.Msg { return rangesMsg{rs, lead} },
+					Count:          12, Item: listRow,
+				},
+				xent.Row{Gap: 8, Children: xent.Elements{
+					xent.Button{Text: "Select [1..3, 6..7]", OnClick: presetMsg(true)},
+					xent.Button{Text: "Clear selection", OnClick: presetMsg(false)},
+				}},
+				xent.Text{Text: multiStatus, FontSize: 13},
+			}},
 		),
 		common.Example(
 			"Variable-height rows: 10,000 notes measured as they are realized; resize the window to rewrap.",
-			xent.List().H(360).Sel(-1).Items(10_000, noteRow),
+			xent.ListView{Height: 360, SelectedIndex: -1, Count: 10_000, Item: noteRow},
 		),
 		common.Example(
 			"Grouped with sticky headers: the current group's header stays pinned until the next one pushes it out.",
-			xent.List().H(360).Sel(-1).Groups(contactGroups, contactHeader).Names(contactNames).Items(0, contactRow),
+			xent.ListView{
+				Height: 360, SelectedIndex: -1, Groups: contactGroups, GroupHeader: contactHeader,
+				Names: contactNames, Count: 0, Item: contactRow,
+			},
 		),
-	)
+		common.Example(
+			"Multi-select without check boxes (NoMultiCheckBox).",
+			xent.ListView{
+				Height: 160, ItemHeight: 36, SelectionMode: xent.SelectionModeMultiple, NoMultiCheckBox: true,
+				Count: 6, Item: listRow,
+			},
+		),
+	}}
 }

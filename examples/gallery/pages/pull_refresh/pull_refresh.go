@@ -17,7 +17,7 @@ type State struct {
 
 func New() *State { return &State{} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch msg.(type) {
 	case refreshMsg:
 		s.busy = true
@@ -25,31 +25,34 @@ func (s *State) Update(msg xent.Msg) {
 	case doneMsg:
 		s.busy = false
 	}
+	return nil
 }
 
-func refreshRow(i int) xent.Child {
-	return xent.Text(fmt.Sprintf("Row %d", i))
+func refreshRow(i int) xent.Element {
+	return xent.Text{Text: fmt.Sprintf("Row %d", i)}
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	state := "Idle"
 	if s.busy {
 		state = "Refreshing…"
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"PullToRefresh",
 			"A RefreshContainer wrapping scrollable content. Pull from the top edge to refresh.",
 		),
 		common.Example(
 			"List inside a top-edge pull container.",
-			xent.Column().Gap(12).Items(xent.FlexAlignStretch).Children(
-				xent.Refresh().H(360).Refreshing(s.busy).OnRefresh(func(int) xent.Msg { return refreshMsg{} }).Child(
-					xent.List().Grow(1).Itemh(40).Items(40, refreshRow),
-				),
-				xent.Text(fmt.Sprintf("Refresh count: %d. %s", s.count, state)).Fontsize(13),
-				xent.Button("End refresh").OnInvoke(doneMsg{}).Enabled(s.busy),
-			),
+			xent.Column{Gap: 12, AlignItems: xent.AlignStretch, Children: xent.Elements{
+				xent.RefreshContainer{
+					Height: 360, Refreshing: s.busy,
+					OnRefresh: func(int) xent.Msg { return refreshMsg{} },
+					Content:   xent.ListView{Grow: 1, ItemHeight: 40, Count: 40, Item: refreshRow},
+				},
+				xent.Text{Text: fmt.Sprintf("Refresh count: %d. %s", s.count, state), FontSize: 13},
+				xent.Button{Text: "End refresh", OnClick: doneMsg{}, Disabled: !s.busy},
+			}},
 		),
-	)
+	}}
 }

@@ -19,39 +19,53 @@ func makeFolders() []string {
 }
 
 type clickMsg int
+type deepMsg int
 
 type State struct {
 	clicked int
+	deep    int
 }
 
-func New() *State { return &State{clicked: -1} }
+func New() *State { return &State{clicked: -1, deep: -1} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case clickMsg:
 		s.clicked = int(m)
+	case deepMsg:
+		s.deep = int(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
-	status := "Click a crumb to navigate."
-	if s.clicked >= 0 {
-		status = fmt.Sprintf("Last clicked segment: %d", s.clicked+1)
+func crumbText(items []string, clicked int) string {
+	if clicked >= 0 {
+		return "Clicked: " + items[clicked]
 	}
-	onClick := func(i int) xent.Msg { return clickMsg(i) }
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return "Click a crumb to navigate."
+}
+
+func (s *State) View() xent.Element {
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"BreadcrumbBar",
 			"Shows the path to the current location. Every crumb posts ItemClicked.",
 		),
 		common.Example(
 			"A four-segment breadcrumb.",
-			common.Plain(xent.Breadcrumb().Items(crumbs).OnClick(onClick)),
+			common.Demo(
+				xent.Elements{xent.BreadcrumbBar{Items: crumbs, OnClick: func(i int) xent.Msg { return clickMsg(i) }}},
+				crumbText(crumbs, s.clicked),
+			),
 		),
 		common.Example(
 			"A path with 150 segments. Open the ellipsis to scroll through the hidden folders.",
-			common.Plain(xent.Breadcrumb().W(300).Items(folders).OnClick(onClick)),
+			common.Demo(
+				xent.Elements{
+					xent.BreadcrumbBar{Width: 300, Items: folders, OnClick: func(i int) xent.Msg { return deepMsg(i) }},
+				},
+				crumbText(folders, s.deep),
+			),
 		),
-		xent.Text(status).Fontsize(13),
-	)
+	}}
 }

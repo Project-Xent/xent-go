@@ -5,53 +5,52 @@ import (
 	"github.com/Project-Xent/xent-go/examples/gallery/common"
 )
 
-const (
-	stateChecked       = 1
-	stateIndeterminate = 2
-)
-
 type twoMsg bool
-type threeMsg int
+type threeMsg xent.CheckState
 type enabledMsg bool
 
 type State struct {
 	two     bool
-	three   int
+	three   xent.CheckState
 	enabled bool
 }
 
-func New() *State { return &State{three: stateIndeterminate} }
+func New() *State { return &State{three: xent.CheckStateIndeterminate} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case twoMsg:
 		s.two = bool(m)
 	case threeMsg:
-		s.three = int(m)
+		s.three = xent.CheckState(m)
 	case enabledMsg:
 		s.enabled = bool(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	twoOut := "Unchecked"
 	if s.two {
 		twoOut = "Checked"
 	}
 	threeOut := "Unchecked"
 	switch s.three {
-	case stateChecked:
+	case xent.CheckStateChecked:
 		threeOut = "Checked"
-	case stateIndeterminate:
+	case xent.CheckStateIndeterminate:
 		threeOut = "Indeterminate"
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header("CheckBox", "CheckBox controls let the user select a combination of binary options."),
 		common.Example(
 			"A 2-state CheckBox.",
 			common.Demo(
-				[]xent.Child{
-					xent.Checkbox("Two-state CheckBox").Checked(s.two).OnChange(func(v bool) xent.Msg { return twoMsg(v) }),
+				xent.Elements{
+					xent.CheckBox{
+						Text: "Two-state CheckBox", Checked: s.two,
+						OnChange: func(v bool) xent.Msg { return twoMsg(v) },
+					},
 				},
 				twoOut,
 			),
@@ -59,12 +58,12 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"A 3-state CheckBox: a click cycles unchecked, checked, indeterminate.",
 			common.Demo(
-				[]xent.Child{
-					xent.Checkbox("Three-state CheckBox").
-						Checked(s.three == stateChecked).
-						Indeterminate(s.three == stateIndeterminate).
-						Threestate(true).
-						OnState(func(v int) xent.Msg { return threeMsg(v) }),
+				xent.Elements{
+					xent.CheckBox{
+						Text: "Three-state CheckBox", Checked: s.three == xent.CheckStateChecked,
+						Indeterminate: s.three == xent.CheckStateIndeterminate, ThreeState: true,
+						OnChangeState: func(v xent.CheckState) xent.Msg { return threeMsg(v) },
+					},
 				},
 				threeOut,
 			),
@@ -72,10 +71,13 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"CheckBoxes can be disabled.",
 			common.Card(
-				xent.Checkbox("Enabled option").Checked(s.enabled).OnChange(func(v bool) xent.Msg { return enabledMsg(v) }),
-				xent.Checkbox("Disabled option").Enabled(false),
-				xent.Checkbox("Disabled and checked").Checked(true).Enabled(false),
+				xent.CheckBox{
+					Text: "Enabled option", Checked: s.enabled,
+					OnChange: func(v bool) xent.Msg { return enabledMsg(v) },
+				},
+				xent.CheckBox{Text: "Disabled option", Disabled: true},
+				xent.CheckBox{Text: "Disabled and checked", Checked: true, Disabled: true},
 			),
 		),
-	)
+	}}
 }

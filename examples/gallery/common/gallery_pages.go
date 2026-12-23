@@ -35,6 +35,7 @@ const (
 	PageLooping
 	PageCatLayout
 	PageExpander
+	PageSettingsControls
 	PageSplitView
 	PagePager
 	PageScrollBar
@@ -51,6 +52,7 @@ const (
 	PageCatNavigation
 	PageBreadcrumb
 	PageNavigationView
+	PageSegmented
 	PageSelectorBar
 	PageTabview
 	PageCatStatus
@@ -107,8 +109,9 @@ var Entries = []Entry{
 	{Page: PageDatePicker, Kind: xent.NavKindChild, Icon: "", Label: "DatePicker", Blurb: ""},
 	{Page: PageTimePicker, Kind: xent.NavKindChild, Icon: "", Label: "TimePicker", Blurb: ""},
 	{Page: PageLooping, Kind: xent.NavKindChild, Icon: "", Label: "LoopingSelector", Blurb: ""},
-	{Page: PageCatLayout, Kind: xent.NavKindItem, Icon: "PreviewLink", Label: "Layout & scrolling", Blurb: "Expander, SplitView, PagerControl, and ScrollBar."},
+	{Page: PageCatLayout, Kind: xent.NavKindItem, Icon: "PreviewLink", Label: "Layout & scrolling", Blurb: "Expander, SettingsCard, SplitView, PagerControl, and ScrollBar."},
 	{Page: PageExpander, Kind: xent.NavKindChild, Icon: "", Label: "Expander", Blurb: ""},
+	{Page: PageSettingsControls, Kind: xent.NavKindChild, Icon: "", Label: "SettingsCard & Expander", Blurb: ""},
 	{Page: PageSplitView, Kind: xent.NavKindChild, Icon: "", Label: "SplitView", Blurb: ""},
 	{Page: PagePager, Kind: xent.NavKindChild, Icon: "", Label: "PagerControl", Blurb: ""},
 	{Page: PageScrollBar, Kind: xent.NavKindChild, Icon: "", Label: "ScrollBar", Blurb: ""},
@@ -122,9 +125,10 @@ var Entries = []Entry{
 	{Page: PageMenus, Kind: xent.NavKindChild, Icon: "", Label: "Menus & links", Blurb: ""},
 	{Page: PageDialog, Kind: xent.NavKindChild, Icon: "", Label: "ContentDialog", Blurb: ""},
 	{Page: PageTeachingTip, Kind: xent.NavKindChild, Icon: "", Label: "TeachingTip", Blurb: ""},
-	{Page: PageCatNavigation, Kind: xent.NavKindItem, Icon: "GlobalNavButton", Label: "Navigation", Blurb: "BreadcrumbBar, NavigationView, SelectorBar, and TabView."},
+	{Page: PageCatNavigation, Kind: xent.NavKindItem, Icon: "GlobalNavButton", Label: "Navigation", Blurb: "BreadcrumbBar, NavigationView, Segmented, SelectorBar, and TabView."},
 	{Page: PageBreadcrumb, Kind: xent.NavKindChild, Icon: "", Label: "BreadcrumbBar", Blurb: ""},
 	{Page: PageNavigationView, Kind: xent.NavKindChild, Icon: "", Label: "NavigationView", Blurb: ""},
+	{Page: PageSegmented, Kind: xent.NavKindChild, Icon: "", Label: "Segmented", Blurb: ""},
 	{Page: PageSelectorBar, Kind: xent.NavKindChild, Icon: "", Label: "SelectorBar", Blurb: ""},
 	{Page: PageTabview, Kind: xent.NavKindChild, Icon: "", Label: "TabView", Blurb: ""},
 	{Page: PageCatStatus, Kind: xent.NavKindItem, Icon: "Info", Label: "Status & info", Blurb: "InfoBadge, InfoBar, progress, and tooltips."},
@@ -158,4 +162,5 @@ var Aliases = []Alias{
 	{Page: PageMenus, Label: "MenuBar"},
 	{Page: PageMenus, Label: "MenuFlyout"},
 	{Page: PagePullRefresh, Label: "RefreshContainer"},
+	{Page: PageSettingsControls, Label: "SettingsExpander"},
 }

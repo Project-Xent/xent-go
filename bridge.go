@@ -23,7 +23,6 @@ const (
 	cXTK_VALUE_RESOURCE uint8 = 8
 	cXTK_VALUE_BYTES    uint8 = 9
 
-	cXTK_EVENT_REALIZE          uint32 = 19
 	cXTK_EVENT_CAUSE_USER       uint32 = 1
 	cXTK_EVENT_CONTINUE         uint32 = 0
 	cXTK_EVENT_HANDLED          uint32 = 1 << 0
@@ -44,23 +43,6 @@ const (
 
 	cXTK_MIRROR_MAX    = 2
 	cXTK_LOCAL_INVALID = uint32(0xffffffff)
-
-	cXTK_PROP_GROUPS            uint32 = 160
-	cXTK_PROP_STYLE_BG          uint32 = 204
-	cXTK_PROP_STYLE_BORDER      uint32 = 205
-	cXTK_PROP_STYLE_RADIUS      uint32 = 206
-	cXTK_PROP_STYLE_BORDER_W    uint32 = 207
-	cXTK_PROP_STYLE_OPACITY     uint32 = 208
-	cXTK_PROP_STYLE_TX          uint32 = 209
-	cXTK_PROP_STYLE_TY          uint32 = 210
-	cXTK_PROP_STYLE_SX          uint32 = 211
-	cXTK_PROP_STYLE_SY          uint32 = 212
-	cXTK_PROP_STYLE_ROTATION    uint32 = 213
-	cXTK_PROP_MOTION_IMPLICIT   uint32 = 214
-	cXTK_PROP_MOTION_ENTER_EXIT uint32 = 215
-	cXTK_PROP_CONNECTED_KEY     uint32 = 216
-	cXTK_PROP_CONNECTED_CONFIG  uint32 = 217
-	cXTK_PROP_CONNECTED_COORD   uint32 = 218
 )
 
 const (
@@ -95,6 +77,7 @@ const (
 	gxOpSetItems
 	gxOpSetTabs
 	gxOpSetSelItems
+	gxOpSetSegItems
 	gxOpSetNav
 	gxOpSetTree
 
@@ -144,6 +127,9 @@ const (
 	gxOpDlPopOpacity
 	gxOpDlFinish
 	gxOpDlCopyFree
+
+	gxOpAppClose
+	gxOpPropDefault
 )
 
 type gxSelRange struct {
@@ -297,7 +283,6 @@ func gxUseCtrl(ctrlType uint32) {
 }
 
 func gxAppCreate(title []uint16, w, h, theme int, backdrop int64) uintptr {
-	gxEnsureCallbacks()
 	var pin runtime.Pinner
 	pin.Pin(&title[0])
 	defer pin.Unpin()
@@ -333,7 +318,6 @@ func gxAppSetFocus(app uintptr, ctrl uint64) {
 }
 
 func gxAppRunLoop(app, rtHandle uintptr) int {
-	gxEnsureCallbacks()
 	c := gxCall{op: gxOpAppRunLoop}
 	c.ptr[0] = app
 	c.ptr[1] = rtHandle
@@ -352,6 +336,23 @@ func gxWake(app uintptr) bool {
 	c.ptr[0] = app
 	gxExecPin(&c)
 	return c.ret[0] != 0
+}
+
+func gxAppClose(app uintptr) {
+	c := gxCall{op: gxOpAppClose}
+	c.ptr[0] = app
+	gxExecPin(&c)
+}
+
+func gxPropDefault(ty, id uint32, kind uint8) propVal {
+	c := gxCall{op: gxOpPropDefault}
+	c.u32[0], c.u32[1], c.u32[2] = ty, id, uint32(kind)
+	gxExec(&c)
+	v := propVal{kind: kind, i: c.i64[0], d: c.f64[0]}
+	if kind == cXTK_VALUE_STRING {
+		v.s = gxStringN(*(**byte)(unsafe.Pointer(&c.ret[0])), uint32(c.ret[1]))
+	}
+	return v
 }
 
 func gxSceneNew(host uintptr) uintptr {

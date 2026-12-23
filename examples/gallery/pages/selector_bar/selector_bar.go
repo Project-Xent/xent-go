@@ -22,26 +22,27 @@ type State struct {
 
 func New() *State { return &State{} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case selectMsg:
 		s.sel = int(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	status := "No filter selected."
 	if s.sel >= 0 && s.sel < len(items) {
 		status = fmt.Sprintf("Filter: %s", items[s.sel].Text)
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header("SelectorBar", "A horizontal strip of pill toggles — one selected item at a time."),
 		common.Example(
 			"Icon+text selector items.",
 			common.Demo(
-				[]xent.Child{xent.Selector().Items(items).Sel(s.sel).OnSelect(func(i int) xent.Msg { return selectMsg(i) })},
+				xent.Elements{xent.SelectorBar{Items: items, SelectedIndex: s.sel, OnSelect: func(i int) xent.Msg { return selectMsg(i) }}},
 				status,
 			),
 		),
-	)
+	}}
 }

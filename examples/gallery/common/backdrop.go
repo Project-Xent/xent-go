@@ -53,9 +53,10 @@ func BackdropFromIndex(index int) xent.Backdrop {
 	}
 }
 
-func BackdropApply(index int) {
-	xent.SetBackdrop(BackdropFromIndex(index))
-	if p := backdropPath(); p != "" {
-		_ = os.WriteFile(p, []byte(fmt.Sprintf("backdrop=%d\n", index)), 0o644)
+func BackdropSave(index int) error {
+	p := backdropPath()
+	if p == "" {
+		return nil
 	}
+	return os.WriteFile(p, fmt.Appendf(nil, "backdrop=%d\n", index), 0o644)
 }

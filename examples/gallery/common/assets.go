@@ -42,17 +42,16 @@ func assetPath(name string) string {
 	)
 }
 
-func Asset(name string) uint64 {
-	p := assetPath(name)
-	if p == "" {
-		return 0
+func Asset(name string) xent.ImageSource {
+	if p := assetPath(name); p != "" {
+		return xent.ImageFile(p)
 	}
-	return xent.ImageSource(p)
+	return nil
 }
 
-func Wallpaper() uint64 {
+func Wallpaper() xent.ImageSource {
 	if _, err := os.Stat(wallpaperPath); err == nil {
-		return xent.ImageSource(wallpaperPath)
+		return xent.ImageFile(wallpaperPath)
 	}
 	return Asset("frame.png")
 }

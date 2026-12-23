@@ -27,7 +27,7 @@ type State struct {
 
 func New() *State { return &State{} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case toggleMsg:
 		s.checked = bool(m)
@@ -36,9 +36,10 @@ func (s *State) Update(msg xent.Msg) {
 	case menuMsg:
 		s.last = align(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	last := "(primary click)"
 	switch s.last {
 	case alignLeft:
@@ -52,7 +53,7 @@ func (s *State) View() xent.Child {
 	if s.checked {
 		state = "On"
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"ToggleSplitButton",
 			"The left zone toggles checked state; the chevron opens a menu of secondary actions.",
@@ -60,20 +61,20 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"Toggle + menu split button.",
 			common.Demo(
-				[]xent.Child{
-					xent.Togglesplit("Bold").
-						Icon("Bold").
-						Checked(s.checked).
-						OnChange(func(v bool) xent.Msg { return toggleMsg(v) }).
-						OnInvoke(clickMsg{}).
-						Menu(
-							xent.Menuitem("Align left").OnInvoke(menuMsg(alignLeft)),
-							xent.Menuitem("Align center").OnInvoke(menuMsg(alignCenter)),
-							xent.Menuitem("Align right").OnInvoke(menuMsg(alignRight)),
-						),
+				xent.Elements{
+					xent.ToggleSplitButton{
+						Text: "Bold", Icon: "Bold", Checked: s.checked,
+						OnChange: func(v bool) xent.Msg { return toggleMsg(v) },
+						OnClick:  clickMsg{},
+						Menu: xent.Menu{
+							xent.MenuItem{Text: "Align left", OnClick: menuMsg(alignLeft)},
+							xent.MenuItem{Text: "Align center", OnClick: menuMsg(alignCenter)},
+							xent.MenuItem{Text: "Align right", OnClick: menuMsg(alignRight)},
+						},
+					},
 				},
 				fmt.Sprintf("%s — %s", state, last),
 			),
 		),
-	)
+	}}
 }

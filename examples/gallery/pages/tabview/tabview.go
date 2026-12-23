@@ -86,7 +86,7 @@ func addTab(s *State) {
 	s.sel = len(s.ids) - 1
 }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case selectMsg:
 		s.sel = int(m)
@@ -97,41 +97,58 @@ func (s *State) Update(msg xent.Msg) {
 	case addMsg:
 		addTab(s)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	tabs := make([]xent.TabItem, len(s.ids))
 	for i, id := range s.ids {
-		tabs[i] = xent.TabItem{Icon: "OpenFile", Label: fmt.Sprintf("Document %d", id)}
+		tabs[i] = xent.TabItem{Icon: "OpenFile", Text: fmt.Sprintf("Document %d", id)}
 	}
 	sel := 0
 	if s.sel >= 0 && s.sel < len(s.ids) {
 		sel = s.sel
 	}
-	var content xent.Child
+	var content xent.Element
 	if len(s.ids) > 0 {
-		content = xent.Column().Gap(8).P(16).Children(
-			xent.Text(fmt.Sprintf("Document %d", s.ids[sel])).Fontsize(20).Fontweight(xent.FontWeightSemiBold),
-			xent.Text("This page is a function of the model's selection — the same view subtree follows it.").Fontsize(13),
-		)
+		content = xent.Column{Gap: 8, Padding: xent.All(16), Children: xent.Elements{
+			xent.Text{Text: fmt.Sprintf("Document %d", s.ids[sel]), FontSize: 20, FontWeight: xent.FontWeightSemiBold},
+			xent.Text{
+				Text:     "This page is a function of the model's selection — the same view subtree follows it.",
+				FontSize: 13,
+			},
+		}}
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"TabView",
 			"Tabs live in the model: selection, close, and add update the retained control.",
 		),
 		common.Example(
 			"A TabView with closable tabs and an add button.",
-			xent.Tabs().
-				H(280).
-				Items(tabs).
-				Sel(sel).
-				Addvisible(true).
-				OnSelect(func(i int) xent.Msg { return selectMsg(i) }).
-				OnClose(func(i int) xent.Msg { return closeMsg(i) }).
-				OnMove(func(from, to int) xent.Msg { return moveMsg{from: from, to: to} }).
-				OnInvoke(addMsg{}).
-				Child(content),
+			xent.TabView{
+				Height: 280, Items: tabs, SelectedIndex: sel,
+				OnSelect: func(i int) xent.Msg { return selectMsg(i) },
+				OnClose:  func(i int) xent.Msg { return closeMsg(i) },
+				OnMove:   func(from, to int) xent.Msg { return moveMsg{from: from, to: to} },
+				OnAdd:    addMsg{},
+				Content:  content,
+			},
 		),
-	)
+		common.Example(
+			"Compact width mode, OnHover close buttons, non-closable first tab, reorder disabled.",
+			xent.TabView{
+				Height: 160, SelectedIndex: 0,
+				Items: []xent.TabItem{
+					{Icon: "Pin", Text: "Pinned", NotClosable: true},
+					{Icon: "Document", Text: "Alpha"},
+					{Icon: "Document", Text: "Beta"},
+				},
+				WidthMode: xent.TabWidthModeCompact, CloseButtonOverlay: xent.TabCloseOverlayOnHover, NoReorder: true,
+				Content: xent.Column{Padding: xent.All(12), Children: xent.Elements{
+					xent.Text{Text: "Compact + OnHover close + Pinned tab"},
+				}},
+			},
+		),
+	}}
 }

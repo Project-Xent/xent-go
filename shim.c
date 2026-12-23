@@ -1,3 +1,7 @@
+// clang-format off
+//go:build dev || hot
+// clang-format on
+
 #include "shim.h"
 
 #include <stdlib.h>
@@ -83,6 +87,8 @@ static void        frame_cb(void *ctx) {
 }
 
 static void redraw_cb(void *ctx) { flux_app_redraw(( FluxApp * ) ctx); }
+
+static void close_cb(void *ctx) { PostMessageW(flux_app_hwnd(( FluxApp * ) ctx), WM_CLOSE, 0, 0); }
 
 static void unpack_scalar_payload(GxEvent *out, XtkEventPayload const *p) {
 	if (p->kind == XTK_EVENT_PAYLOAD_BOOL) out->b = p->u.b ? 1u : 0u;
@@ -205,6 +211,11 @@ static void op_app_redraw_now(GxCall *c) { flux_app_redraw(( FluxApp * ) c->ptr 
 static void op_wake(GxCall *c) {
 	FluxApp *app = ( FluxApp * ) c->ptr [0];
 	c->ret [0]   = (app && flux_app_invoke(app, redraw_cb, app)) ? 1u : 0u;
+}
+
+static void op_app_close(GxCall *c) {
+	FluxApp *app = ( FluxApp * ) c->ptr [0];
+	c->ret [0]   = (app && flux_app_invoke(app, close_cb, app)) ? 1u : 0u;
 }
 
 static void op_scene_new(GxCall *c) {
@@ -337,6 +348,7 @@ static void op_set_tabs(GxCall *c) {
 	char const    *blob  = ( char const * ) c->ptr [1];
 	int32_t const *ioffs = ( int32_t const * ) c->ptr [2];
 	int32_t const *loffs = ( int32_t const * ) c->ptr [3];
+	uint8_t const *fixed = ( uint8_t const * ) c->ptr [4];
 	if (count <= 0) {
 		c->ret [0] = xtk_txn_settabs(txn, tg, NULL, 0);
 		return;
@@ -347,7 +359,8 @@ static void op_set_tabs(GxCall *c) {
 		return;
 	}
 	for (int i = 0; i < count; i++)
-		tabs [i] = (XtkTabDesc) {.icon = blob_str(blob, ioffs [i]), .label = blob_str(blob, loffs [i])};
+		tabs [i] = (XtkTabDesc) {
+		  .icon = blob_str(blob, ioffs [i]), .label = blob_str(blob, loffs [i]), .not_closable = fixed [i] != 0};
 	c->ret [0] = xtk_txn_settabs(txn, tg, tabs, count);
 	free(tabs);
 }
@@ -380,6 +393,36 @@ static void op_set_sel_items(GxCall *c) {
 	free(items);
 }
 
+static void op_set_seg_items(GxCall *c) {
+	XtkTxn        *txn   = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef     tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	int            count = ( int ) c->u32 [1];
+	char const    *blob  = ( char const * ) c->ptr [1];
+	int32_t const *toffs = ( int32_t const * ) c->ptr [2];
+	int32_t const *ioffs = ( int32_t const * ) c->ptr [3];
+	int32_t const *hoffs = ( int32_t const * ) c->ptr [4];
+	uint8_t const *dis   = ( uint8_t const * ) c->ptr [5];
+	if (count <= 0) {
+		c->ret [0] = xtk_txn_setsegitems(txn, tg, NULL, 0);
+		return;
+	}
+	XtkSegmentedItem *items = calloc(( size_t ) count, sizeof(*items));
+	if (!items) {
+		c->ret [0] = 0u;
+		return;
+	}
+	for (int i = 0; i < count; i++) {
+		items [i] = (XtkSegmentedItem) {
+		  .text     = blob_str(blob, toffs [i]),
+		  .icon     = blob_str(blob, ioffs [i]),
+		  .tip      = blob_str(blob, hoffs [i]),
+		  .disabled = dis [i] != 0,
+		};
+	}
+	c->ret [0] = xtk_txn_setsegitems(txn, tg, items, count);
+	free(items);
+}
+
 static void op_set_nav(GxCall *c) {
 	XtkTxn         *txn   = ( XtkTxn * ) c->ptr [0];
 	XtkNodeRef      tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
@@ -387,6 +430,8 @@ static void op_set_nav(GxCall *c) {
 	char const     *blob  = ( char const * ) c->ptr [2];
 	int32_t const  *ioffs = ( int32_t const * ) c->ptr [3];
 	int32_t const  *loffs = ( int32_t const * ) c->ptr [4];
+	uint8_t const  *flags = ( uint8_t const * ) c->ptr [5];
+	int32_t const  *badge = ( int32_t const * ) c->ptr [6];
 	int             count = ( int ) c->u32 [1];
 	XtkNavItemDesc *items = count > 0 ? calloc(( size_t ) count, sizeof(*items)) : NULL;
 	if (count > 0 && !items) {
@@ -395,9 +440,15 @@ static void op_set_nav(GxCall *c) {
 	}
 	for (int i = 0; i < count; i++) {
 		items [i] = (XtkNavItemDesc) {
-		  .kind  = ( XtkNavKind ) kinds [i],
-		  .icon  = blob_str(blob, ioffs [i]),
-		  .label = blob_str(blob, loffs [i]),
+		  .kind        = ( XtkNavKind ) kinds [i],
+		  .icon        = blob_str(blob, ioffs [i]),
+		  .label       = blob_str(blob, loffs [i]),
+		  .unrealized  = (flags [i] & 1u) != 0,
+		  .expanded    = (flags [i] & 2u) != 0,
+		  .has_badge   = (flags [i] & 4u) != 0,
+		  .badge_mode  = ( XtkBadgeMode ) badge [i * 3],
+		  .badge_value = badge [i * 3 + 1],
+		  .badge_icon  = blob_str(blob, badge [i * 3 + 2]),
 		};
 	}
 	XtkNavDesc desc = {
@@ -410,89 +461,48 @@ static void op_set_nav(GxCall *c) {
 	free(items);
 }
 
-static bool tree_fill_flat(
-  int count, char const *blob, int32_t const *text_offs, int32_t const *icon_offs, uint8_t const *flags,
-  int32_t const *depths, XtkTreeNodeDesc *desc, int *parent
-) {
-	int *stack = calloc(( size_t ) count, sizeof(*stack));
-	if (!stack) return false;
-	for (int i = 0; i < count; i++) {
-		int depth     = depths [i];
-		parent [i]    = depth > 0 ? stack [depth - 1] : -1;
-		stack [depth] = i;
-		desc [i]      = (XtkTreeNodeDesc) {
-		  .text     = blob_str(blob, text_offs [i]),
-		  .icon     = blob_str(blob, icon_offs [i]),
-		  .expanded = (flags [i] & 1u) != 0,
-		  .disabled = (flags [i] & 2u) != 0,
-		  .checked  = (flags [i] & 4u) != 0,
-		};
-	}
-	free(stack);
-	return true;
-}
-
-static XtkTreeNodeDesc *tree_build_kids(int owner, int count, XtkTreeNodeDesc *desc, int const *parent, int *out_n) {
-	int nkids = 0;
-	for (int j = owner + 1; j < count; j++) nkids += parent [j] == owner;
-	*out_n = nkids;
-	if (!nkids) return NULL;
-	XtkTreeNodeDesc *kids = calloc(( size_t ) nkids, sizeof(*kids));
-	if (!kids) return NULL;
-	int at = 0;
-	for (int j = owner + 1; j < count; j++)
-		if (parent [j] == owner) kids [at++] = desc [j];
-	return kids;
-}
-
-static bool
-tree_assemble(int count, XtkTreeNodeDesc *desc, int const *parent, void **owned, int *nowned, XtkTreeDesc *t) {
-	int n = 0;
-	for (int i = count - 1; i >= -1; i--) {
-		int              nkids = 0;
-		XtkTreeNodeDesc *kids  = tree_build_kids(i, count, desc, parent, &nkids);
-		if (kids) owned [n++] = kids;
-		if (i >= 0) {
-			desc [i].children    = kids;
-			desc [i].child_count = nkids;
-		}
-		else {
-			t->roots = kids;
-			t->nroot = nkids;
-		}
-	}
-	*nowned = n;
-	return true;
-}
-
 static void op_set_tree(GxCall *c) {
-	XtkTxn    *txn   = ( XtkTxn * ) c->ptr [0];
-	XtkNodeRef tg    = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
-	int        count = ( int ) c->u32 [1];
-	if (count <= 0) {
-		XtkTreeDesc empty = {0};
-		c->ret [0]        = xtk_txn_settree(txn, tg, &empty);
-		return;
+	XtkTxn          *txn    = ( XtkTxn * ) c->ptr [0];
+	XtkNodeRef       tg     = ref(( int ) c->u32 [0], ( uint64_t ) c->i64 [0]);
+	size_t           n      = ( int ) c->u32 [1] > 0 ? c->u32 [1] : 0u;
+	char const      *blob   = ( char const * ) c->ptr [1];
+	int32_t const   *texts  = ( int32_t const * ) c->ptr [2];
+	int32_t const   *icons  = ( int32_t const * ) c->ptr [3];
+	uint8_t const   *flags  = ( uint8_t const * ) c->ptr [4];
+	int32_t const   *depths = ( int32_t const * ) c->ptr [5];
+	XtkTreeNodeDesc *nodes  = calloc(n + 1u, sizeof(*nodes));
+	size_t          *owner  = calloc(n + 1u, sizeof(*owner));
+	size_t          *stack  = calloc(n + 1u, sizeof(*stack));
+	size_t          *first  = calloc(n + 2u, sizeof(*first));
+	size_t          *used   = calloc(n + 1u, sizeof(*used));
+	bool             ok     = nodes && owner && stack && first && used;
+	for (size_t i = 0; ok && i < n; i++) {
+		owner [i]          = depths [i] > 0 ? stack [depths [i] - 1] : 0u;
+		stack [depths [i]] = i + 1u;
+		first [owner [i] + 1u]++;
 	}
-	size_t           n      = ( size_t ) count;
-	XtkTreeNodeDesc *desc   = calloc(n, sizeof(*desc));
-	int             *parent = calloc(n, sizeof(*parent));
-	void           **owned  = calloc(n + 1u, sizeof(*owned));
-	bool             filled = desc
-	                       && parent
-	                       && owned
-	                       && tree_fill_flat(
-							 count, ( char const * ) c->ptr [1], ( int32_t const * ) c->ptr [2], ( int32_t const * ) c->ptr [3],
-							 ( uint8_t const * ) c->ptr [4], ( int32_t const * ) c->ptr [5], desc, parent
-						   );
-	int              nowned = 0;
-	XtkTreeDesc      tree   = {0};
-	bool ok = filled && tree_assemble(count, desc, parent, owned, &nowned, &tree) && xtk_txn_settree(txn, tg, &tree);
-	for (int k = 0; k < nowned; k++) free(owned [k]);
-	free(desc);
-	free(parent);
-	free(owned);
-	c->ret [0] = ok ? 1u : 0u;
+	for (size_t i = 0; ok && i <= n; i++) first [i + 1u] += first [i];
+	for (size_t i = 0; ok && i < n; i++)
+		nodes [first [owner [i]] + used [owner [i]]++] = (XtkTreeNodeDesc) {
+		  .text        = blob_str(blob, texts [i]),
+		  .icon        = blob_str(blob, icons [i]),
+		  .expanded    = (flags [i] & 1u) != 0,
+		  .disabled    = (flags [i] & 2u) != 0,
+		  .checked     = (flags [i] & 4u) != 0,
+		  .unrealized  = (flags [i] & 8u) != 0,
+		  .children    = &nodes [first [i + 1u]],
+		  .child_count = ( int32_t ) (first [i + 2u] - first [i + 1u]),
+		};
+	if (ok) {
+		XtkTreeDesc tree = {.roots = nodes, .nroot = ( int32_t ) first [1]};
+		ok               = xtk_txn_settree(txn, tg, &tree);
+	}
+	c->ret [0] = ok;
+	free(nodes);
+	free(owner);
+	free(stack);
+	free(first);
+	free(used);
 }
 
 static void op_image_respath(GxCall *c) { c->ret [0] = flux_image_respath(( char const * ) c->ptr [0]); }
@@ -541,6 +551,22 @@ static void op_catalog_mirrors(GxCall *c) {
 }
 
 static void op_catalog_tabstop(GxCall *c) { c->ret [0] = xtk_catalog_tabstop(( XtkCtrlId ) c->u32 [0]) ? 1u : 0u; }
+
+static void op_prop_default(GxCall *c) {
+	XtkValue v = xtk_prop_default(( XtkCtrlId ) c->u32 [0], ( XtkPropertyId ) c->u32 [1], ( XtkValueKind ) c->u32 [2]);
+	switch (v.kind) {
+	case XTK_VALUE_BOOL : c->i64 [0] = v.u.b ? 1 : 0; break;
+	case XTK_VALUE_I32  : c->i64 [0] = v.u.i32; break;
+	case XTK_VALUE_ENUM : c->i64 [0] = v.u.u32; break;
+	case XTK_VALUE_F32  : c->f64 [0] = v.u.f32; break;
+	case XTK_VALUE_F64  : c->f64 [0] = v.u.f64; break;
+	case XTK_VALUE_STRING :
+		c->ret [0] = ( uintptr_t ) v.u.string.data;
+		c->ret [1] = v.u.string.len;
+		break;
+	default : break;
+	}
+}
 
 static void op_channel_create(GxCall *c) {
 	XtkScene *s = ( XtkScene * ) c->ptr [0];
@@ -781,6 +807,7 @@ static GxOpFn const g_ops [] = {
   [GX_OP_SET_ITEMS]           = op_set_items,
   [GX_OP_SET_TABS]            = op_set_tabs,
   [GX_OP_SET_SEL_ITEMS]       = op_set_sel_items,
+  [GX_OP_SET_SEG_ITEMS]       = op_set_seg_items,
   [GX_OP_SET_NAV]             = op_set_nav,
   [GX_OP_SET_TREE]            = op_set_tree,
   [GX_OP_IMAGE_RESPATH]       = op_image_respath,
@@ -827,6 +854,8 @@ static GxOpFn const g_ops [] = {
   [GX_OP_DL_POP_OPACITY]      = op_dl_pop_opacity,
   [GX_OP_DL_FINISH]           = op_dl_finish,
   [GX_OP_DL_COPY_FREE]        = op_dl_copy_free,
+  [GX_OP_APP_CLOSE]           = op_app_close,
+  [GX_OP_PROP_DEFAULT]        = op_prop_default,
 };
 
 void gx_call(GxCall *c) {
@@ -863,7 +892,7 @@ extern void gxGoHotFrame(void);
 GxHotMod   *gx_hot_mod_table(void) {
 	static GxHotMod mod = {
 	  .abi          = 1u,
-	  .runtime_hash = 0x58454e54474f3032ull,
+	  .runtime_hash = 0x58454e54474f3033ull,
 	  .drain        = gxGoHotDrain,
 	  .export_model = gxGoHotExport,
 	  .preflight    = gxGoHotPreflight,
@@ -882,6 +911,11 @@ typedef struct GxHotRunner {
 static GxHotMod *hot_entry(void *lib) {
 	void *sym = flux_hot_symbol(lib, "xent_go_hot_entry");
 	if (!sym) return NULL;
+	/* A Go DLL has its own threads from the moment it loads, so the loader must never free it. */
+	HMODULE pinned = NULL;
+	GetModuleHandleExW(
+	  GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, ( LPCWSTR ) sym, &pinned
+	);
 	GxHotMod *(*fn)(void) = NULL;
 	memcpy(&fn, &sym, sizeof(fn));
 	return fn();
@@ -914,7 +948,9 @@ static void hot_frame(void *ctx) {
 	if (r->cur) r->cur->frame();
 }
 
-int gx_hot_run(
+static FluxApp *g_hot_flux;
+
+int             gx_hot_run(
   uint16_t const *title, int width, int height, int theme, int backdrop, uint16_t const *module, uint16_t const *build,
   uint16_t const *watch, uint16_t const *build_dir
 ) {
@@ -949,9 +985,11 @@ int gx_hot_run(
 		return 1;
 	}
 	runner.host.running = true;
+	g_hot_flux          = flux;
 	flux_app_onframe(flux, hot_frame, &runner);
 	flux_app_redraw(flux);
-	int code = flux_app_run(flux);
+	int code   = flux_app_run(flux);
+	g_hot_flux = NULL;
 	flux_app_onframe(flux, NULL, NULL);
 	flux_hot_loader_stop(loader);
 	if (runner.cur) runner.cur->detach(&runner.host, false);
@@ -964,4 +1002,8 @@ int gx_hot_run(
 }
 
 void gx_hot_print(char const *text) { flux_hot_print(text); }
+
+void gx_hot_close(void) {
+	if (g_hot_flux) flux_app_invoke(g_hot_flux, close_cb, g_hot_flux);
+}
 #endif

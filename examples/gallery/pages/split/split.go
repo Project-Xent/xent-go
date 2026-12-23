@@ -25,16 +25,17 @@ type State struct {
 
 func New() *State { return &State{} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case primaryMsg:
 		s.action = actionSave
 	case menuMsg:
 		s.action = action(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	text := "(nothing yet)"
 	switch s.action {
 	case actionSave:
@@ -44,7 +45,7 @@ func (s *State) View() xent.Child {
 	case actionSaveAll:
 		text = "Saved all"
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"SplitButton",
 			"The left zone fires the default action; the chevron opens a menu of alternatives.",
@@ -52,14 +53,17 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"A SplitButton for saving with alternatives.",
 			common.Demo(
-				[]xent.Child{
-					xent.Split("Save").Icon("Save").OnInvoke(primaryMsg{}).Menu(
-						xent.Menuitem("Save as...").OnInvoke(menuMsg(actionSaveAs)),
-						xent.Menuitem("Save all").OnInvoke(menuMsg(actionSaveAll)),
-					),
+				xent.Elements{
+					xent.SplitButton{
+						Text: "Save", Icon: "Save", OnClick: primaryMsg{},
+						Menu: xent.Menu{
+							xent.MenuItem{Text: "Save as...", OnClick: menuMsg(actionSaveAs)},
+							xent.MenuItem{Text: "Save all", OnClick: menuMsg(actionSaveAll)},
+						},
+					},
 				},
 				fmt.Sprintf("Last action: %s", text),
 			),
 		),
-	)
+	}}
 }

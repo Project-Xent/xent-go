@@ -17,18 +17,19 @@ type State struct {
 
 func New() *State { return &State{} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	if m, ok := msg.(selectMsg); ok {
 		s.sel = int(m)
 	}
+	return nil
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	status := "Nothing selected"
 	if s.sel >= 0 && s.sel < len(items) {
 		status = items[s.sel]
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"RadioButtons",
 			"A grouped set of mutually exclusive radio options — one control, one selection index.",
@@ -36,11 +37,15 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"A RadioButtons group with a header.",
 			common.Demo(
-				[]xent.Child{
-					xent.Radiogroup().Sel(s.sel).OnSelect(func(v int) xent.Msg { return selectMsg(v) }).Header("Background").Items(items),
+				xent.Elements{
+					xent.RadioButtons{
+						SelectedIndex: s.sel,
+						OnSelect:      func(v int) xent.Msg { return selectMsg(v) },
+						Header:        "Background", Items: items,
+					},
 				},
 				fmt.Sprintf("Selected: %s", status),
 			),
 		),
-	)
+	}}
 }

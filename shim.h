@@ -77,6 +77,7 @@ typedef enum GxOp
 	GX_OP_SET_ITEMS,
 	GX_OP_SET_TABS,
 	GX_OP_SET_SEL_ITEMS,
+	GX_OP_SET_SEG_ITEMS,
 	GX_OP_SET_NAV,
 	GX_OP_SET_TREE,
 
@@ -126,6 +127,9 @@ typedef enum GxOp
 	GX_OP_DL_POP_OPACITY,
 	GX_OP_DL_FINISH,
 	GX_OP_DL_COPY_FREE,
+
+	GX_OP_APP_CLOSE,
+	GX_OP_PROP_DEFAULT,
 } GxOp;
 
 typedef struct GxCall {
@@ -171,6 +175,7 @@ int       gx_hot_run(
   uint16_t const *watch, uint16_t const *build_dir
 );
 void gx_hot_print(char const *text);
+void gx_hot_close(void);
 #endif
 
 #endif

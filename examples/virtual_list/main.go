@@ -1,43 +1,54 @@
 package main
 
 import (
+	"context"
 	"fmt"
-	"os"
+	"log"
 
 	"github.com/Project-Xent/xent-go"
 )
 
-type selectMsg int
+type selected int
 
 type Rows struct {
 	Selected int
 }
 
-func (r *Rows) Update(m xent.Msg) {
-	if s, ok := m.(selectMsg); ok {
-		r.Selected = int(s)
+func (r *Rows) Update(msg xent.Msg) xent.Cmd {
+	if msg, ok := msg.(selected); ok {
+		r.Selected = int(msg)
 	}
+	return nil
 }
 
-func (r *Rows) View() xent.Child {
+func (r *Rows) View() xent.Element {
 	status := "Nothing selected yet."
 	if r.Selected >= 0 {
 		status = fmt.Sprintf("Selected row: %d", r.Selected)
 	}
-	return xent.Column().Grow(1).Gap(12).P(32).Children(
-		xent.Text("100,000 rows").Fontsize(28).Fontweight(xent.FontWeightSemiBold),
-		xent.Text(status),
-		xent.List().Grow(1).Itemh(40).Mode(xent.ListSelModeSingle).Sel(r.Selected).OnSelect(func(i int) xent.Msg {
-			return selectMsg(i)
-		}).Items(100_000, func(i int) xent.Child {
-			return xent.Row().Gap(12).Items(xent.FlexAlignCenter).Children(
-				xent.Text(fmt.Sprintf("%d", i)).W(72).Fontsize(12),
-				xent.Text(fmt.Sprintf("Item number %d", i)).Fontsize(14),
-			)
-		}),
-	)
+	return xent.Column{Grow: 1, Gap: 12, Padding: xent.All(32), Children: xent.Elements{
+		xent.Text{Text: "100,000 rows", FontSize: 28, FontWeight: xent.FontWeightSemiBold},
+		xent.Text{Text: status},
+		xent.ListView{
+			Grow: 1, ItemHeight: 40, SelectionMode: xent.SelectionModeSingle,
+			SelectedIndex: r.Selected,
+			OnSelect:      func(i int) xent.Msg { return selected(i) },
+			Count:         100_000,
+			Item:          row,
+		},
+	}}
+}
+
+func row(i int) xent.Element {
+	return xent.Row{Gap: 12, AlignItems: xent.AlignCenter, Children: xent.Elements{
+		xent.Text{Text: fmt.Sprint(i), Width: 72, FontSize: 12},
+		xent.Text{Text: fmt.Sprintf("Item number %d", i), FontSize: 14},
+	}}
 }
 
 func main() {
-	os.Exit(xent.Run(xent.Window{Title: "xent-go virtual list"}, &Rows{Selected: -1}))
+	app := &xent.App{Title: "xent-go virtual list", Model: &Rows{Selected: -1}}
+	if err := app.Run(context.Background()); err != nil {
+		log.Fatal(err)
+	}
 }

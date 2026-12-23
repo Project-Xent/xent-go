@@ -100,12 +100,13 @@ func gxSetItems(txn uintptr, kind int, target uint64, blob []byte, offs []int32,
 	return c.ret[0] != 0
 }
 
-func gxSetTabs(txn uintptr, kind int, target uint64, blob []byte, iconOffs, labelOffs []int32, count int) bool {
+func gxSetTabs(txn uintptr, kind int, target uint64, blob []byte, iconOffs, labelOffs []int32, fixed []uint8, count int) bool {
 	c := gxCall{op: gxOpSetTabs}
 	c.ptr[0] = txn
 	c.ptr[1] = slicePtrU8(blob)
 	c.ptr[2] = slicePtrI32(iconOffs)
 	c.ptr[3] = slicePtrI32(labelOffs)
+	c.ptr[4] = slicePtrU8(fixed)
 	c.u32[0] = uint32(kind)
 	c.u32[1] = uint32(count)
 	c.i64[0] = int64(target)
@@ -113,6 +114,7 @@ func gxSetTabs(txn uintptr, kind int, target uint64, blob []byte, iconOffs, labe
 	runtime.KeepAlive(blob)
 	runtime.KeepAlive(iconOffs)
 	runtime.KeepAlive(labelOffs)
+	runtime.KeepAlive(fixed)
 	return c.ret[0] != 0
 }
 
@@ -134,13 +136,35 @@ func gxSetSelItems(txn uintptr, kind int, target uint64, blob []byte, textOffs, 
 	return c.ret[0] != 0
 }
 
-func gxSetNav(txn uintptr, kind int, target uint64, kinds []uint32, blob []byte, iconOffs, labelOffs []int32, count, titlebar int, titleOff int32) bool {
+func gxSetSegItems(txn uintptr, kind int, target uint64, blob []byte, textOffs, iconOffs, tipOffs []int32, disabled []uint8, count int) bool {
+	c := gxCall{op: gxOpSetSegItems}
+	c.ptr[0] = txn
+	c.ptr[1] = slicePtrU8(blob)
+	c.ptr[2] = slicePtrI32(textOffs)
+	c.ptr[3] = slicePtrI32(iconOffs)
+	c.ptr[4] = slicePtrI32(tipOffs)
+	c.ptr[5] = slicePtrU8(disabled)
+	c.u32[0] = uint32(kind)
+	c.u32[1] = uint32(count)
+	c.i64[0] = int64(target)
+	gxExec(&c)
+	runtime.KeepAlive(blob)
+	runtime.KeepAlive(textOffs)
+	runtime.KeepAlive(iconOffs)
+	runtime.KeepAlive(tipOffs)
+	runtime.KeepAlive(disabled)
+	return c.ret[0] != 0
+}
+
+func gxSetNav(txn uintptr, kind int, target uint64, kinds []uint32, blob []byte, iconOffs, labelOffs []int32, flags []uint8, badges []int32, count, titlebar int, titleOff int32) bool {
 	c := gxCall{op: gxOpSetNav}
 	c.ptr[0] = txn
 	c.ptr[1] = slicePtrU32(kinds)
 	c.ptr[2] = slicePtrU8(blob)
 	c.ptr[3] = slicePtrI32(iconOffs)
 	c.ptr[4] = slicePtrI32(labelOffs)
+	c.ptr[5] = slicePtrU8(flags)
+	c.ptr[6] = slicePtrI32(badges)
 	c.u32[0] = uint32(kind)
 	c.u32[1] = uint32(count)
 	c.u32[2] = uint32(titlebar)
@@ -151,6 +175,8 @@ func gxSetNav(txn uintptr, kind int, target uint64, kinds []uint32, blob []byte,
 	runtime.KeepAlive(blob)
 	runtime.KeepAlive(iconOffs)
 	runtime.KeepAlive(labelOffs)
+	runtime.KeepAlive(flags)
+	runtime.KeepAlive(badges)
 	return c.ret[0] != 0
 }
 
@@ -402,7 +428,7 @@ func gxDlPathArc(b uintptr, rx, ry, rot float32, largeArc, sweepCW bool, x, y fl
 	gxExec(&c)
 }
 
-func gxDlFillPath(b uintptr, pid uint32, rule FillRule, color uint32) {
+func gxDlFillPath(b uintptr, pid, rule, color uint32) {
 	c := gxCall{op: gxOpDlFillPath}
 	c.ptr[0] = b
 	c.u32[0] = pid
@@ -411,7 +437,7 @@ func gxDlFillPath(b uintptr, pid uint32, rule FillRule, color uint32) {
 	gxExec(&c)
 }
 
-func gxDlFillPathGrad(b uintptr, pid uint32, rule FillRule, x0, y0, x1, y1, s0, s1 float32, c0, c1 uint32) {
+func gxDlFillPathGrad(b uintptr, pid, rule uint32, x0, y0, x1, y1, s0, s1 float32, c0, c1 uint32) {
 	c := gxCall{op: gxOpDlFillPathGrad}
 	c.ptr[0] = b
 	c.u32[0] = pid

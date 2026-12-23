@@ -1,7 +1,8 @@
 package main
 
 import (
-	"os"
+	"context"
+	"log"
 
 	"github.com/Project-Xent/xent-go"
 	"github.com/Project-Xent/xent-go/examples/gallery/common"
@@ -10,16 +11,17 @@ import (
 	"github.com/Project-Xent/xent-go/examples/gallery/pages/settings"
 )
 
-type navMsg int
-type searchTextMsg string
-type searchQueryMsg string
-type rtlMsg bool
-type topNavMsg bool
-
-type pageMsg struct {
-	page common.Page
-	msg  xent.Msg
-}
+type (
+	navMsg         int
+	searchTextMsg  string
+	searchQueryMsg string
+	rtlMsg         bool
+	topNavMsg      bool
+	pageMsg        struct {
+		page common.Page
+		msg  xent.Msg
+	}
+)
 
 type Gallery struct {
 	page     common.Page
@@ -33,15 +35,22 @@ type Gallery struct {
 
 func (g *Gallery) goPage(p common.Page) {
 	if p != g.page {
+		if page, ok := g.pages.Get(g.page).(interface{ Leave() }); ok {
+			page.Leave()
+		}
 		g.prev = g.page
 		g.page = p
 	}
 }
 
-func (g *Gallery) Update(raw xent.Msg) {
-	switch m := raw.(type) {
+func inPage(p common.Page) func(xent.Msg) xent.Msg {
+	return func(msg xent.Msg) xent.Msg { return pageMsg{p, msg} }
+}
+
+func (g *Gallery) Update(msg xent.Msg) xent.Cmd {
+	switch m := msg.(type) {
 	case navMsg:
-		g.goPage(common.Entries[int(m)].Page)
+		g.goPage(common.Entries[m].Page)
 	case searchTextMsg:
 		g.query = string(m)
 	case searchQueryMsg:
@@ -54,17 +63,18 @@ func (g *Gallery) Update(raw xent.Msg) {
 	case topNavMsg:
 		g.topNav = bool(m)
 	case pageMsg:
-		if app := g.pages.Get(m.page); app != nil {
-			app.Update(m.msg)
+		if page := g.pages.Get(m.page); page != nil {
+			return xent.MapCmd(page.Update(m.msg), inPage(m.page))
 		}
 	}
+	return nil
 }
 
-func (g *Gallery) pageView() xent.Child {
-	if common.IsCategory(g.page) {
-		return common.Category(g.page)
-	}
-	if g.page == common.PageSettings {
+func (g *Gallery) pageView() xent.Element {
+	switch g.page {
+	case common.PageHome:
+		return home.View()
+	case common.PageSettings:
 		return settings.View(
 			g.rtl,
 			g.topNav,
@@ -72,70 +82,61 @@ func (g *Gallery) pageView() xent.Child {
 			func(v bool) xent.Msg { return topNavMsg(v) },
 		)
 	}
-	if g.page == common.PageHome {
-		return home.View()
-	}
-	if app := g.pages.Get(g.page); app != nil {
-		p := g.page
-		return xent.Map(func(m xent.Msg) xent.Msg {
-			return pageMsg{page: p, msg: m}
-		}, app.View)
+	if page := g.pages.Get(g.page); page != nil {
+		return xent.Map(page.View(), inPage(g.page))
 	}
 	return common.Category(g.page)
 }
 
-func (g *Gallery) searchSlot() xent.Child {
-	return xent.Navslot().Key("control-search").Slot(xent.NavSlotSearch).Child(
-		xent.Suggest("Search controls").
-			Text(g.query).
-			Items(common.Search(g.query)).
-			Icon("Search").
-			OnChange(func(t string) xent.Msg { return searchTextMsg(t) }).
-			OnQuery(func(t string, _ int) xent.Msg { return searchQueryMsg(t) }),
-	)
-}
-
-func (g *Gallery) View() xent.Child {
+func (g *Gallery) View() xent.Element {
 	mode := xent.NavPaneModeAuto
 	if g.topNav {
 		mode = xent.NavPaneModeTop
 	}
-	transition := xent.NavTransition(int(g.prev), int(g.page), mode)
-	page := xent.Scroll().Key(int(g.page)).Grow(1).Fill(true).Items(xent.FlexAlignStretch).Child(
-		xent.Column().Px(36).Py(28).Items(xent.FlexAlignStretch).Fill(true).Child(g.pageView()),
-	)
-	body := xent.Frame().Key("page-frame").Grow(1).Transition(transition).PageKey(int(g.page) + 1).Child(page)
-	shell := xent.Nav().
-		Items(g.navItems).
-		Sel(int(g.page)).
-		Display(mode).
-		WindowTitlebar(xent.NavTitleBarTall).
-		BackButton(xent.NavBackButtonCollapsed).
-		AppTitle("FluXent Gallery").
-		SettingsVisible(false).
-		Grow(1).
-		OnSelect(func(i int) xent.Msg { return navMsg(i) }).
-		Children(g.searchSlot(), body)
-	flow := xent.DirectionLtr
+	flow := xent.FlowDirectionLTR
 	if g.rtl {
-		flow = xent.DirectionRtl
+		flow = xent.FlowDirectionRTL
 	}
-	return xent.Column().Grow(1).Items(xent.FlexAlignStretch).Flow(flow).Child(shell)
+	return xent.Column{Grow: 1, AlignItems: xent.AlignStretch, FlowDirection: flow, Children: xent.Elements{
+		xent.NavigationView{
+			Items: g.navItems, SelectedIndex: int(g.page),
+			OnSelect:    func(i int) xent.Msg { return navMsg(i) },
+			DisplayMode: mode, WindowTitleBar: xent.NavTitleBarTall, AppTitle: "FluXent Gallery",
+			BackButton: xent.NavBackButtonCollapsed, HideSettings: true, Grow: 1,
+			Search: xent.AutoSuggestBox{
+				Placeholder: "Search controls", Icon: "Search", Text: g.query,
+				Items:    common.Search(g.query),
+				OnChange: func(s string) xent.Msg { return searchTextMsg(s) },
+				OnQuery:  func(s string, _ int) xent.Msg { return searchQueryMsg(s) },
+			},
+			Content: xent.Frame{
+				Key: "page-frame", Grow: 1, PageKey: int(g.page) + 1,
+				Transition: xent.NavTransition(int(g.prev), int(g.page), mode),
+				Content: xent.ScrollViewer{
+					Key: int(g.page), Grow: 1, AlignItems: xent.AlignStretch,
+					Content: xent.Column{
+						Padding: xent.XY(36, 28), AlignItems: xent.AlignStretch, Fill: true,
+						Children: xent.Elements{g.pageView()},
+					},
+				},
+			},
+		},
+	}}
 }
 
 func main() {
 	saved := common.BackdropLoad()
-	app := &Gallery{
-		page:     common.PageHome,
-		prev:     common.PageHome,
-		pages:    pages.New(saved),
-		navItems: common.NavItems(),
-	}
-	win := xent.Window{
+	app := &xent.App{
 		Title:    "FluXent Gallery (Go)",
 		Width:    1100,
 		Height:   760,
 		Backdrop: common.BackdropFromIndex(saved),
+		Model: &Gallery{
+			pages:    pages.New(saved),
+			navItems: common.NavItems(),
+		},
 	}
-	os.Exit(xent.Run(win, app))
+	if err := app.Run(context.Background()); err != nil {
+		log.Fatal(err)
+	}
 }

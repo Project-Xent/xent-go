@@ -7,7 +7,7 @@ import (
 
 type rampItem struct {
 	label  string
-	size   float32
+	size   float64
 	strong bool
 }
 
@@ -28,62 +28,77 @@ func New() *State {
 	return &State{}
 }
 
-func (s *State) Update(msg xent.Msg) {}
+func (s *State) Update(msg xent.Msg) xent.Cmd {
+	return nil
+}
 
-func rampRow(r rampItem) xent.Child {
+func rampRow(r rampItem) xent.Element {
 	weight := xent.FontWeightRegular
 	if r.strong {
 		weight = xent.FontWeightSemiBold
 	}
-	return xent.Text(r.label).Fontsize(r.size).Fontweight(weight)
+	return xent.Text{Text: r.label, FontSize: r.size, FontWeight: weight}
 }
 
-func (s *State) View() xent.Child {
-	rampKids := make([]xent.Child, len(ramp))
+func (s *State) View() xent.Element {
+	rampKids := make(xent.Elements, len(ramp))
 	for i, r := range ramp {
 		rampKids[i] = rampRow(r)
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header("Typography", "The WinUI 3 type ramp, explicit font_family, and FontIcon."),
-		xent.Card().Gap(10).Extend(rampKids),
+		xent.Card{
+			Gap:      new(10.0),
+			Children: rampKids,
+		},
 		common.Example(
 			"Text with explicit font_family.",
-			xent.Card().Gap(8).Children(
-				xent.Text("Cascadia Code — Monospace sample").Fontfamily("Cascadia Code").Fontsize(16),
-				xent.Text("Consolas — Fallback monospace sample").Fontfamily("Consolas").Fontsize(16),
-				xent.Text("Georgia — Serif editorial sample").Fontfamily("Georgia").Fontsize(16),
-			),
+			xent.Card{Gap: new(8.0), Children: xent.Elements{
+				xent.Text{Text: "Cascadia Code — Monospace sample", FontFamily: "Cascadia Code", FontSize: 16},
+				xent.Text{Text: "Consolas — Fallback monospace sample", FontFamily: "Consolas", FontSize: 16},
+				xent.Text{Text: "Georgia — Serif editorial sample", FontFamily: "Georgia", FontSize: 16},
+			}},
 		),
 		common.Example(
 			"FontIcon glyphs, sizes, colors, and RTL mirroring.",
 			common.Card(
-				xent.Row().Gap(16).Items(xent.FlexAlignCenter).Wrap(xent.FlexWrapWrap).Children(
-					xent.Fonticon("Home"),
-					xent.Fonticon("Settings").A11y(xent.NewA11y().Name("Settings icon")),
-					xent.Fonticon("Search"),
-					xent.Fonticon("Heart").Fontsize(28).Fg(0xC42B1CFF),
-					xent.Fonticon("Refresh").Fontsize(28).Fg(0x0078D4FF),
-					xent.Fonticon("\uE734").Fontsize(24),
-					xent.Fonticon("Forward").Mirrorrtl(true),
-				),
+				xent.Row{Gap: 16, AlignItems: xent.AlignCenter, Wrap: true, Children: xent.Elements{
+					xent.FontIcon{Glyph: "Home"},
+					xent.FontIcon{Glyph: "Settings", A11y: &xent.A11y{Name: "Settings icon"}},
+					xent.FontIcon{Glyph: "Search"},
+					xent.FontIcon{Glyph: "Heart", FontSize: 28, Foreground: 0xC42B1CFF},
+					xent.FontIcon{Glyph: "Refresh", FontSize: 28, Foreground: 0x0078D4FF},
+					xent.FontIcon{Glyph: "\uE734", FontSize: 24},
+					xent.FontIcon{Glyph: "Forward", MirrorRTL: true},
+				}},
 			),
 		),
 		common.Example(
 			"Multiline wrapping, truncation, and text selection.",
-			xent.Card().Gap(12).Items(xent.FlexAlignStretch).Children(
-				xent.Text("Project Xent shapes DirectWrite paragraphs across scripts, wrapping cleanly inside responsive containers while preserving line metrics and baseline rhythm.").
-					Fontsize(14).
-					Textwrap(true),
-				xent.Text("When vertical space is limited, setting max_lines to 2 with word_ellipsis truncates overflowing prose neatly at a word boundary without clipping stacked glyphs or descenders.").
-					Fontsize(14).
-					Textwrap(true).
-					Maxlines(2).
-					Trim(xent.TextTrimWordEllipsis),
-				xent.Text("Selectable paragraph:\nDrag with the mouse or use Shift+Arrow keys and Ctrl+C to copy across multiple lines.").
-					Fontsize(14).
-					Textwrap(true).
-					Selectable(true),
-			),
+			xent.Card{Gap: new(12.0), AlignItems: xent.AlignStretch, Children: xent.Elements{
+				xent.Text{
+					Text:     "Project Xent shapes DirectWrite paragraphs across scripts, wrapping cleanly inside responsive containers while preserving line metrics and baseline rhythm.",
+					FontSize: 14,
+				},
+				xent.Text{
+					Text:     "When vertical space is limited, setting max_lines to 2 with word_ellipsis truncates overflowing prose neatly at a word boundary without clipping stacked glyphs or descenders.",
+					FontSize: 14, MaxLines: 2, Trimming: xent.TextTrimmingWordEllipsis,
+				},
+				xent.Text{
+					Text:     "Selectable paragraph:\nDrag with the mouse or use Shift+Arrow keys and Ctrl+C to copy across multiple lines.",
+					FontSize: 14, Selectable: true,
+				},
+			}},
 		),
-	)
+		common.Example(
+			"Font style and decorations.",
+			xent.Card{Gap: new(8.0), Children: xent.Elements{
+				xent.Text{
+					Text: "Italic underlined sample", FontSize: 16, FontStyle: xent.FontStyleItalic,
+					Decorations: xent.TextDecorationsUnderline,
+				},
+				xent.Text{Text: "Strikethrough sample", FontSize: 16, Decorations: xent.TextDecorationsStrikethrough},
+			}},
+		),
+	}}
 }

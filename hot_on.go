@@ -8,79 +8,64 @@ package xent
 */
 import "C"
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
+	"syscall"
+	"time"
 	"unsafe"
 )
 
-type hotHooks struct {
-	newModel  func() any
-	updateFn  func(any, any)
-	viewFn    func(any, *arena) uint32
-	preflight func(any) bool
+//go:linkname mainMain main.main
+func mainMain()
+
+const packagePath = "github.com/Project-Xent/xent-go"
+
+var module struct {
+	loaded bool
+	app    *App
+	ctx    context.Context
+	rt     *runtimeCore
+	unhook func() bool
+	ready  chan struct{}
+	quit   chan struct{}
+	gone   chan struct{}
 }
 
-type Runner struct {
-	win    Window
-	pkgDir string
+func (a *App) run(ctx context.Context) error {
+	if !module.loaded {
+		return a.runHost(ctx)
+	}
+	if module.app != nil {
+		return errors.New("xent: another App is already running")
+	}
+	module.app, module.ctx = a, ctx
+	close(module.ready)
+	<-module.quit
+	runtime.Goexit()
+	return nil
 }
 
-var (
-	registeredHot *hotHooks
-	activeHotRT   *runtimeCore
-	activeModel   any
-)
-
-func newNodeStateHandle(st *nodeState) uintptr {
-	return newHandle(st)
-}
-
-func toXtkCtrl(v uint64) uint64 {
-	return v
-}
-
-func runHotPreflight[A App](model any) (ok bool) {
-	ok = true
-	defer func() {
-		if r := recover(); r != nil {
-			sayHot(fmt.Sprintf("[hot] View panic rejected: %v\n", r))
-			ok = false
+func startModule() bool {
+	if module.ready == nil {
+		module.ready, module.quit, module.gone = make(chan struct{}), make(chan struct{}), make(chan struct{})
+		go func() {
+			defer close(module.gone)
+			mainMain()
+		}()
+		select {
+		case <-module.ready:
+		case <-module.gone:
+			sayHot("[hot] main returned without calling App.Run; rejected\n")
 		}
-	}()
-	var c Child
-	withBuild(newArena(), nil, func() {
-		c = model.(A).View()
-	})
-	if c == nil {
-		sayHot("[hot] View returned nil; rejected\n")
-		return false
 	}
-	return true
-}
-
-func Hot[A App](win Window, pkgDir string, init func() A) *Runner {
-	registeredHot = &hotHooks{
-		newModel:  func() any { return init() },
-		updateFn:  func(model any, raw any) { model.(A).Update(raw) },
-		viewFn:    func(model any, a *arena) uint32 { return callHotView[A](model, a) },
-		preflight: runHotPreflight[A],
-	}
-	return &Runner{win: win, pkgDir: pkgDir}
-}
-
-func callHotView[A App](model any, a *arena) uint32 {
-	var c Child
-	withBuild(a, nil, func() {
-		c = model.(A).View()
-	})
-	if c == nil {
-		panic("View returned nil")
-	}
-	return c.asEl().id
+	return module.app != nil
 }
 
 func sayHot(s string) {
@@ -89,75 +74,93 @@ func sayHot(s string) {
 	C.gx_hot_print(cs)
 }
 
-func findModRoot() string {
-	dir, err := os.Getwd()
+func goList(args ...string) (string, error) {
+	out, err := exec.Command("go", append([]string{"list"}, args...)...).Output()
 	if err != nil {
-		return "."
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			err = errors.New(strings.TrimSpace(string(exit.Stderr)))
 		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "."
-		}
-		dir = parent
+		return "", fmt.Errorf("xent: go list: %w", err)
 	}
+	return strings.TrimSpace(string(out)), nil
 }
 
-func ensureDevPath(modRoot string) {
-	devDir := filepath.Clean(filepath.Join(modRoot, "..", "fluxent", "build", "mingw", "x86_64", "release"))
-	cur := os.Getenv("PATH")
-	if !strings.Contains(strings.ToLower(cur), strings.ToLower(devDir)) {
-		os.Setenv("PATH", devDir+string(os.PathListSeparator)+cur)
-	}
+func prependPath(dir string) {
+	os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
-func (r *Runner) Run() int {
+func (a *App) runHost(ctx context.Context) error {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Path == "command-line-arguments" {
+		return errors.New("xent: hot reload needs a package path: use go run -tags hot ./path/to/package, not go run -tags hot main.go")
+	}
+	root, err := goList("-m", "-f", "{{.Dir}}", info.Main.Path)
+	if err != nil {
+		return err
+	}
+	self, err := goList("-tags", "hot", "-f", "{{.Dir}}", packagePath)
+	if err != nil {
+		return err
+	}
+	prependPath(filepath.Join(self, "..", "fluxent", "build", "mingw", "x86_64", "release"))
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("xent: %w", err)
+	}
+	dll := filepath.Join(filepath.Dir(exe), "xent_hot_view.dll")
+	build := exec.CommandContext(ctx, "go", "build", "-tags", "hot", "-buildmode=c-shared", "-o", dll, info.Path)
+	build.Dir, build.Stdout, build.Stderr = root, os.Stdout, os.Stderr
+	if err := build.Run(); err != nil {
+		return fmt.Errorf("xent: building the hot module: %w", err)
+	}
+
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	modRoot := findModRoot()
-	ensureDevPath(modRoot)
-	exePath, err := os.Executable()
-	if err != nil {
-		exePath = filepath.Join(modRoot, "app.exe")
+	stop := context.AfterFunc(ctx, func() { C.gx_hot_close() })
+	defer stop()
+	title, width, height := a.windowConfig()
+	var texts [4]*C.uint16_t
+	for i, s := range [4]string{
+		dll, fmt.Sprintf("go build -tags hot -buildmode=c-shared -o %q %s", dll, info.Path), root, root,
+	} {
+		text, err := syscall.UTF16FromString(s)
+		if err != nil {
+			return fmt.Errorf("xent: %w", err)
+		}
+		texts[i] = (*C.uint16_t)(unsafe.Pointer(&text[0]))
 	}
-	dllPath := filepath.Join(filepath.Dir(exePath), "xent_hot_view.dll")
-	pkg := r.pkgDir
-	if !strings.HasPrefix(pkg, ".") {
-		pkg = "./" + filepath.ToSlash(pkg)
+	code := C.gx_hot_run(
+		(*C.uint16_t)(unsafe.Pointer(&title[0])), C.int(width), C.int(height), C.int(a.Theme), C.int(a.Backdrop.native()),
+		texts[0], texts[1], texts[2], texts[3],
+	)
+	if ctx.Err() != nil {
+		return context.Cause(ctx)
 	}
-	buildArgs := []string{"build", "-tags", "hot", "-buildmode=c-shared", "-o", dllPath, pkg}
-	cmd := exec.Command("go", buildArgs...)
-	cmd.Dir = modRoot
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "[hot] initial build failed: %v\n", err)
-		return 1
+	if code != 0 {
+		return fmt.Errorf("xent: hot host exited with code %d", int(code))
 	}
+	return nil
+}
 
-	buildCmd := fmt.Sprintf("go build -tags hot -buildmode=c-shared -o %q %s", dllPath, pkg)
-	watchDir := filepath.Clean(filepath.Join(modRoot, r.pkgDir))
-	w := normalizeWindow(r.win)
-	title := utf16Ptr(w.Title)
-	modW := utf16Ptr(dllPath)
-	buildW := utf16Ptr(buildCmd)
-	watchW := utf16Ptr(watchDir)
-	dirW := utf16Ptr(modRoot)
+func (rt *runtimeCore) stopped() {
+	if rt.crash != nil {
+		sayHot(fmt.Sprintf("[hot] panic: %v\n[hot] the window is paused until the next reload\n", rt.crash))
+		return
+	}
+	sayHot(fmt.Sprintf("[hot] %v\n[hot] the window is paused until the next reload\n", rt.err))
+}
 
-	return int(C.gx_hot_run(
-		(*C.uint16_t)(unsafe.Pointer(&title[0])),
-		C.int(w.Width),
-		C.int(w.Height),
-		C.int(w.Theme),
-		C.int(toCBackdrop(w.Backdrop)),
-		(*C.uint16_t)(unsafe.Pointer(&modW[0])),
-		(*C.uint16_t)(unsafe.Pointer(&buildW[0])),
-		(*C.uint16_t)(unsafe.Pointer(&watchW[0])),
-		(*C.uint16_t)(unsafe.Pointer(&dirW[0])),
-	))
+func previewModel(m Model) (ok bool) {
+	defer func() {
+		if v := recover(); v != nil {
+			sayHot(fmt.Sprintf("[hot] View panicked; rejected: %v\n", newCrash(v)))
+			ok = false
+		}
+	}()
+	b := &builder{arena: newArena()}
+	b.one(m.View())
+	return true
 }
 
 func unsubNode(txn uintptr, n *rtNode) {
@@ -174,109 +177,96 @@ func unsubNode(txn uintptr, n *rtNode) {
 	}
 }
 
-//export xent_go_hot_entry
-func xent_go_hot_entry() *C.GxHotMod {
-	return C.gx_hot_mod_table()
-}
-
-//export gxGoHotDrain
-func gxGoHotDrain() {
-	if activeHotRT != nil {
-		activeHotRT.drain()
+func restoreHotModel(m Model, data unsafe.Pointer, n C.size_t) bool {
+	if data == nil || n == 0 {
+		return true
 	}
-}
-
-//export gxGoHotExport
-func gxGoHotExport(h *C.GxHotHost) {
-	if activeModel == nil || h == nil {
-		return
-	}
-	raw, err := encodeModelBytes(activeModel)
+	reset, err := decodeModelBytes(m, C.GoBytes(data, C.int(n)))
 	if err != nil {
-		C.gx_buf_free(&h.model_data, &h.model_len)
-		return
-	}
-	var p unsafe.Pointer
-	if len(raw) > 0 {
-		p = unsafe.Pointer(&raw[0])
-	}
-	C.gx_buf_replace(&h.model_data, &h.model_len, p, C.size_t(len(raw)))
-}
-
-//export gxGoHotPreflight
-func gxGoHotPreflight(modelData unsafe.Pointer, modelLen C.size_t) C.bool {
-	if registeredHot == nil {
-		return C.bool(false)
-	}
-	m := registeredHot.newModel()
-	if modelData != nil && modelLen > 0 {
-		raw := C.GoBytes(modelData, C.int(modelLen))
-		if _, err := decodeModelBytes(m, raw); err != nil {
-			sayHot(fmt.Sprintf("[hot] Model decode error: %v\n", err))
-			return C.bool(false)
-		}
-	}
-	return C.bool(registeredHot.preflight(m))
-}
-
-func restoreHotModel(m any, h *C.GxHotHost) {
-	if h.model_data == nil || h.model_len == 0 {
-		return
-	}
-	raw := C.GoBytes(h.model_data, C.int(h.model_len))
-	reset, err := decodeModelBytes(m, raw)
-	if err != nil {
-		sayHot(fmt.Sprintf("[hot] Model migration error: %v\n", err))
-		return
+		sayHot(fmt.Sprintf("[hot] Model decode error: %v\n", err))
+		return false
 	}
 	if report := formatResetReport(reset); report != "" {
 		sayHot(report)
 	}
+	return true
 }
 
 func restoreHotTree(rt *runtimeCore, h *C.GxHotHost, keep bool) {
 	if !keep || h.tree_data == nil || h.tree_len == 0 {
 		return
 	}
-	treeBytes := C.GoBytes(h.tree_data, C.int(h.tree_len))
-	tree, err := decodeTreeBytes(treeBytes, rt)
+	tree, err := decodeTreeBytes(C.GoBytes(h.tree_data, C.int(h.tree_len)), rt)
 	if err == nil && tree != nil {
 		rt.tree = tree
 		rt.resub = true
 	}
 }
 
-func stashHotTree(rt *runtimeCore, h *C.GxHotHost, tree *rtNode) {
+func stashHotTree(rt *runtimeCore, h *C.GxHotHost) {
 	if txn := gxTxnBegin(rt.scene); txn != 0 {
-		unsubNode(txn, tree)
+		unsubNode(txn, rt.tree)
 		if res, _ := gxTxnCommit(txn); res != 0 {
 			gxResultDestroy(res)
-		} else {
-			gxTxnAbort(txn)
 		}
 	}
-	if raw, err := encodeTreeBytes(tree); err == nil && len(raw) > 0 {
+	if raw, err := encodeTreeBytes(rt.tree); err == nil && len(raw) > 0 {
 		C.gx_buf_replace(&h.tree_data, &h.tree_len, unsafe.Pointer(&raw[0]), C.size_t(len(raw)))
 	}
 }
 
-//export gxGoHotAttach
-func gxGoHotAttach(h *C.GxHotHost, keep C.bool) {
-	if registeredHot == nil || h == nil {
+//export xent_go_hot_entry
+func xent_go_hot_entry() *C.GxHotMod {
+	module.loaded = true
+	return C.gx_hot_mod_table()
+}
+
+//export gxGoHotDrain
+func gxGoHotDrain() {
+	if rt := module.rt; rt != nil && !rt.failed() {
+		defer rt.guard()
+		rt.app.drain()
+	}
+}
+
+//export gxGoHotExport
+func gxGoHotExport(h *C.GxHotHost) {
+	if module.app == nil || h == nil {
 		return
 	}
-	m := registeredHot.newModel()
-	restoreHotModel(m, h)
-	activeModel = m
-	rt := newRuntimeCore(
-		uintptr(unsafe.Pointer(h.flux)),
-		uintptr(unsafe.Pointer(h.host)),
-		func(raw any) { registeredHot.updateFn(activeModel, raw) },
-		func(a *arena) uint32 { return registeredHot.viewFn(activeModel, a) },
-	)
+	raw, err := encodeModelBytes(module.app.Model)
+	if err != nil || len(raw) == 0 {
+		C.gx_buf_free(&h.model_data, &h.model_len)
+		return
+	}
+	C.gx_buf_replace(&h.model_data, &h.model_len, unsafe.Pointer(&raw[0]), C.size_t(len(raw)))
+}
+
+//export gxGoHotPreflight
+func gxGoHotPreflight(modelData unsafe.Pointer, modelLen C.size_t) C.bool {
+	return C.bool(startModule() && restoreHotModel(module.app.Model, modelData, modelLen) && previewModel(module.app.Model))
+}
+
+//export gxGoHotAttach
+func gxGoHotAttach(h *C.GxHotHost, keep C.bool) {
+	if h == nil || !startModule() {
+		return
+	}
+	app, flux := module.app, uintptr(unsafe.Pointer(h.flux))
+	rt, err := newRuntimeCore(app, flux, uintptr(unsafe.Pointer(h.host)))
+	if err != nil {
+		sayHot(fmt.Sprintf("[hot] %v\n", err))
+		return
+	}
+	app.open(module.ctx, flux)
+	module.unhook = context.AfterFunc(module.ctx, app.requestClose)
 	restoreHotTree(rt, h, bool(keep))
 	C.gx_buf_free(&h.tree_data, &h.tree_len)
-	activeHotRT = rt
+	module.rt = rt
+	func() {
+		defer rt.guard()
+		app.exec(app.Init, nil)
+	}()
 	if bool(h.running) {
 		rt.frame()
 	} else {
@@ -286,30 +276,31 @@ func gxGoHotAttach(h *C.GxHotHost, keep C.bool) {
 
 //export gxGoHotDetach
 func gxGoHotDetach(h *C.GxHotHost, keep C.bool) {
-	if activeHotRT == nil {
+	rt := module.rt
+	if rt == nil {
 		return
 	}
-	rt := activeHotRT
-	activeHotRT = nil
-	liveAppPtrLockClear()
-	rt.drain()
-	tree := rt.tree
-	if bool(keep) && tree != nil {
-		stashHotTree(rt, h, tree)
-	} else if tree != nil {
-		rt.dropTree(tree)
+	module.rt = nil
+	module.unhook()
+	rt.app.shut()
+	if rt.tree != nil {
+		if bool(keep) && !rt.failed() {
+			stashHotTree(rt, h)
+		} else {
+			rt.dropTree(rt.tree)
+		}
 	}
 	rt.close()
-	activeModel = nil
+	close(module.quit)
+	select {
+	case <-module.gone:
+	case <-time.After(time.Second):
+	}
 }
 
 //export gxGoHotFrame
 func gxGoHotFrame() {
-	if activeHotRT != nil {
-		activeHotRT.frame()
+	if module.rt != nil {
+		module.rt.frame()
 	}
-}
-
-func liveAppPtrLockClear() {
-	setLiveApp(0)
 }

@@ -22,17 +22,22 @@ type toggleMsg struct{}
 type openMsg bool
 type modeMsg int
 type placeMsg bool
-type openLenMsg float32
-type compactLenMsg float32
+type openLenMsg float64
+type compactLenMsg float64
 type navMsg int
+
+type scrimMsg bool
+type eventMsg struct{}
 
 type State struct {
 	open       bool
 	mode       int
 	right      bool
-	openLen    float32
-	compactLen float32
+	openLen    float64
+	compactLen float64
 	nav        int
+	scrim      bool
+	events     int
 }
 
 func New() *State {
@@ -53,18 +58,18 @@ func (s *State) updateLayout(msg xent.Msg) bool {
 	case placeMsg:
 		s.right = bool(m)
 	case openLenMsg:
-		s.openLen = float32(m)
+		s.openLen = float64(m)
 	case compactLenMsg:
-		s.compactLen = float32(m)
+		s.compactLen = float64(m)
 	default:
 		return false
 	}
 	return true
 }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	if s.updateLayout(msg) {
-		return
+		return nil
 	}
 	switch m := msg.(type) {
 	case toggleMsg:
@@ -73,110 +78,140 @@ func (s *State) Update(msg xent.Msg) {
 		s.open = bool(m)
 	case navMsg:
 		s.nav = int(m)
+	case scrimMsg:
+		s.scrim = bool(m)
+	case eventMsg:
+		s.events++
 	}
+	return nil
 }
 
-func navRow(right bool, i int) xent.Child {
-	icon := xent.Fonticon(nav[i])
+func navRow(right bool, i int) xent.Element {
+	icon := xent.FontIcon{Glyph: nav[i]}
 	if right {
-		return xent.Row().Gap(24).Items(xent.FlexAlignCenter).Pr(2).Children(xent.Text(nav[i]).Grow(1), icon)
+		return xent.Row{
+			Gap: 24, AlignItems: xent.AlignCenter, Padding: xent.Insets{Right: 2},
+			Children: xent.Elements{
+				xent.Text{Text: nav[i], Grow: 1},
+				icon,
+			},
+		}
 	}
-	return xent.Row().Gap(24).Items(xent.FlexAlignCenter).Pl(2).Children(icon, xent.Text(nav[i]))
+	return xent.Row{Gap: 24, AlignItems: xent.AlignCenter, Padding: xent.Insets{Left: 2}, Children: xent.Elements{
+		icon,
+		xent.Text{Text: nav[i]},
+	}}
 }
 
-func pane(s *State) xent.Child {
+func pane(s *State) xent.Element {
 	right := s.right
-	return xent.Column().Gap(12).Fill(true).Items(xent.FlexAlignStretch).Pt(12).Children(
-		xent.Text("PANE CONTENT").Fontsize(14).Fontweight(xent.FontWeightSemiBold).Ml(60),
-		xent.List().
-			Grow(1).
-			Itemh(40).
-			Sel(s.nav).
-			OnSelect(func(i int) xent.Msg { return navMsg(i) }).
-			Items(len(nav), func(i int) xent.Child { return navRow(right, i) }),
-	)
+	return xent.Column{
+		Gap: 12, Fill: true, AlignItems: xent.AlignStretch, Padding: xent.Insets{Top: 12},
+		Children: xent.Elements{
+			xent.Text{
+				Text: "PANE CONTENT", FontSize: 14, FontWeight: xent.FontWeightSemiBold,
+				Margin: xent.Insets{Left: 60},
+			},
+			xent.ListView{
+				Grow: 1, ItemHeight: 40, SelectedIndex: s.nav,
+				OnSelect: func(i int) xent.Msg { return navMsg(i) },
+				Count:    len(nav),
+				Item:     func(i int) xent.Element { return navRow(right, i) },
+			},
+		},
+	}
 }
 
-func content(s *State) xent.Child {
+func content(s *State) xent.Element {
 	label := ""
 	if s.nav >= 0 && s.nav < len(nav) {
 		label = fmt.Sprintf("%s Page", nav[s.nav])
 	}
-	return xent.Column().Gap(12).Pl(12).Pt(12).Children(
-		xent.Text("SPLITVIEW CONTENT").Fontsize(14).Fontweight(xent.FontWeightSemiBold),
-		xent.Text(label).Fontsize(14),
-	)
+	return xent.Column{Gap: 12, Padding: xent.Insets{Left: 12, Top: 12}, Children: xent.Elements{
+		xent.Text{Text: "SPLITVIEW CONTENT", FontSize: 14, FontWeight: xent.FontWeightSemiBold},
+		xent.Text{Text: label, FontSize: 14},
+	}}
 }
 
-func option(header string, control xent.Child) xent.Child {
-	return xent.Column().Gap(4).Children(xent.Text(header).Fontsize(14), control)
+func option(header string, control xent.Element) xent.Element {
+	return xent.Column{Gap: 4, Children: xent.Elements{
+		xent.Text{Text: header, FontSize: 14},
+		control,
+	}}
 }
 
-func options(s *State) xent.Child {
+func options(s *State) xent.Element {
 	style := xent.ButtonStyleStandard
 	if s.open {
 		style = xent.ButtonStyleAccent
 	}
-	placeText := "Left"
-	if s.right {
-		placeText = "Right"
-	}
-	return xent.Column().Gap(12).Items(xent.FlexAlignStart).Children(
-		xent.Button("IsPaneOpen").Style(style).OnInvoke(toggleMsg{}),
-		option(
-			"Placement",
-			xent.Row().Gap(12).Items(xent.FlexAlignCenter).Children(
-				xent.Toggleswitch().Checked(s.right).OnChange(func(b bool) xent.Msg { return placeMsg(b) }),
-				xent.Text(placeText),
-			),
-		),
+	return xent.Column{Gap: 12, AlignItems: xent.AlignStart, Children: xent.Elements{
+		xent.Button{Text: "IsPaneOpen", Style: style, OnClick: toggleMsg{}},
+		xent.ToggleSwitch{
+			Checked: s.right, Header: "Placement", OnContent: "Right", OffContent: "Left",
+			OnChange: func(b bool) xent.Msg { return placeMsg(b) },
+		},
 		option(
 			"DisplayMode",
-			xent.Combo("").W(196).Items(modes).Sel(s.mode).OnSelect(func(i int) xent.Msg { return modeMsg(i) }),
+			xent.ComboBox{
+				Width: 196, Items: modes, SelectedIndex: s.mode,
+				OnSelect: func(i int) xent.Msg { return modeMsg(i) },
+			},
 		),
 		option(
 			"OpenPaneLength",
-			xent.Slider().W(196).Min(128).Max(500).Value(s.openLen).Step(8).OnChange(func(v float32) xent.Msg { return openLenMsg(v) }),
+			xent.Slider{
+				Width: 196, Min: 128, Max: 500, Value: s.openLen, Step: 8,
+				OnChange: func(v float64) xent.Msg { return openLenMsg(v) },
+			},
 		),
 		option(
 			"CompactPaneLength",
-			xent.Slider().W(196).Min(24).Max(128).Value(s.compactLen).Step(8).OnChange(func(v float32) xent.Msg { return compactLenMsg(v) }),
+			xent.Slider{
+				Width: 196, Min: 24, Max: 128, Value: s.compactLen, Step: 8,
+				OnChange: func(v float64) xent.Msg { return compactLenMsg(v) },
+			},
 		),
-	)
+		xent.CheckBox{
+			Text: "LightDismissOverlayMode: On", Checked: s.scrim,
+			OnChange: func(b bool) xent.Msg { return scrimMsg(b) },
+		},
+		xent.Text{Text: fmt.Sprintf("Pane events: %d", s.events), FontSize: 13},
+	}}
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	mode := xent.SplitViewDisplayModeInline
 	if s.mode >= 0 && s.mode < len(modeValues) {
 		mode = modeValues[s.mode]
 	}
-	placement := xent.SplitViewPanePlacementLeft
-	if s.right {
-		placement = xent.SplitViewPanePlacementRight
+	overlay := xent.LightDismissOverlayAuto
+	if s.scrim {
+		overlay = xent.LightDismissOverlayOn
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	placement := xent.PanePlacementLeft
+	if s.right {
+		placement = xent.PanePlacementRight
+	}
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"SplitView",
 			"A collapsible side pane beside main content: Inline and CompactInline push the content; Overlay and CompactOverlay float the pane over it.",
 		),
 		common.Example(
 			"A basic SplitView.",
-			xent.Row().Gap(24).Wrap(xent.FlexWrapWrap).Children(
-				xent.Splitview().
-					W(400).
-					H(300).
-					Open(s.open).
-					OnOpen(func(b bool) xent.Msg { return openMsg(b) }).
-					Display(mode).
-					Placement(placement).
-					Openlen(s.openLen).
-					Compactlen(s.compactLen).
-					Children(
-						xent.Splitbody().Child(content(s)),
-						xent.Splitpane().Child(pane(s)),
-					),
+			xent.Row{Gap: 24, Wrap: true, Children: xent.Elements{
+				xent.SplitView{
+					Width: 400, Height: 300, Open: s.open,
+					OnOpen:      func(b bool) xent.Msg { return openMsg(b) },
+					DisplayMode: mode, PanePlacement: placement, OpenPaneLength: s.openLen,
+					CompactPaneLength: s.compactLen, OverlayMode: overlay,
+					OnOpening: eventMsg{}, OnOpened: eventMsg{}, OnClosing: eventMsg{}, OnClosed: eventMsg{},
+					Content: content(s),
+					Pane:    pane(s),
+				},
 				options(s),
-			),
+			}},
 		),
-	)
+	}}
 }

@@ -22,10 +22,11 @@ func New() *State {
 	return &State{sel: 3}
 }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	if m, ok := msg.(selectMsg); ok {
 		s.sel = int(m)
 	}
+	return nil
 }
 
 func modIndex(i, n int) int {
@@ -36,8 +37,8 @@ func modIndex(i, n int) int {
 	return idx
 }
 
-func (s *State) View() xent.Child {
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+func (s *State) View() xent.Element {
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"LoopingSelector",
 			"A LoopingSelector is the wheel the date and time pickers spin. It snaps to whole items, so whichever item comes to rest in the middle is the selection.",
@@ -45,19 +46,22 @@ func (s *State) View() xent.Child {
 		common.Example(
 			"A looping wheel. Spinning past either end carries on from the other.",
 			common.Demo(
-				[]xent.Child{
-					xent.Looping().W(140).H(200).Items(months).Sel(s.sel).Wrap(true).OnSelect(func(i int) xent.Msg { return selectMsg(i) }),
+				xent.Elements{
+					xent.LoopingSelector{
+						Width: 140, Height: 200, Items: months, SelectedIndex: s.sel, Loop: true,
+						OnSelect: func(i int) xent.Msg { return selectMsg(i) },
+					},
 				},
 				months[modIndex(s.sel, len(months))],
 			),
 		),
 		common.Example(
 			"Without looping the wheel stops at the first and last item.",
-			common.Plain(xent.Looping().W(140).H(200).Items(speeds).Sel(2)),
+			common.Plain(xent.LoopingSelector{Width: 140, Height: 200, Items: speeds, SelectedIndex: 2}),
 		),
 		common.Example(
 			"A disabled LoopingSelector.",
-			common.Plain(xent.Looping().W(140).H(200).Items(months).Sel(0).Wrap(true).Enabled(false)),
+			common.Plain(xent.LoopingSelector{Width: 140, Height: 200, Items: months, SelectedIndex: 0, Loop: true, Disabled: true}),
 		),
-	)
+	}}
 }

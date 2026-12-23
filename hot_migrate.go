@@ -59,15 +59,15 @@ type wireProp struct {
 }
 
 type wireModel struct {
-	Kind     modelKind
-	Strings  []string
-	Tabs     []TabItem
-	Selector []SelectorItem
-	NavItems []NavItem
-	NavBar   uint8
-	HasTitle bool
-	NavTitle string
-	Tree     []TreeNode
+	Kind      modelKind
+	Strings   []string
+	Tabs      []TabItem
+	Selector  []SelectorItem
+	NavItems  []NavItem
+	NavBar    uint8
+	NavTitle  string
+	Tree      []TreeNode
+	Segmented []SegmentedItem
 }
 
 type wireNode struct {
@@ -82,7 +82,6 @@ type wireNode struct {
 	WinLanes int32
 	HasMemo  bool
 	MemoKey  uint64
-	MemoRev  uint64
 	Model    *wireModel
 	HasFocus bool
 	Focus    uint64
@@ -422,23 +421,9 @@ func serializeTree(n *rtNode) *wireNode {
 	if n.memo != nil {
 		wn.HasMemo = true
 		wn.MemoKey = n.memo.key
-		wn.MemoRev = n.memo.rev
 	}
-	if n.model != nil {
-		wm := &wireModel{
-			Kind:     n.model.kind,
-			Strings:  n.model.strings,
-			Tabs:     n.model.tabs,
-			Selector: n.model.selector,
-			NavItems: n.model.navItems,
-			NavBar:   n.model.navBar,
-			Tree:     n.model.tree,
-		}
-		if n.model.navTitle != nil {
-			wm.HasTitle = true
-			wm.NavTitle = *n.model.navTitle
-		}
-		wn.Model = wm
+	if m := n.model; m != nil {
+		wn.Model = &wireModel{m.kind, m.strings, m.tabs, m.selector, m.navItems, m.navBar, m.navTitle, m.tree, m.segmented}
 	}
 	if len(n.kids) > 0 {
 		wn.Kids = make([]*wireNode, len(n.kids))
@@ -464,20 +449,7 @@ func deserializeModel(wm *wireModel) *elModel {
 	if wm == nil {
 		return nil
 	}
-	m := &elModel{
-		kind:     wm.Kind,
-		strings:  wm.Strings,
-		tabs:     wm.Tabs,
-		selector: wm.Selector,
-		navItems: wm.NavItems,
-		navBar:   wm.NavBar,
-		tree:     wm.Tree,
-	}
-	if wm.HasTitle {
-		t := wm.NavTitle
-		m.navTitle = &t
-	}
-	return m
+	return &elModel{wm.Kind, wm.Strings, wm.Tabs, wm.Selector, wm.NavItems, wm.NavBar, wm.NavTitle, wm.Tree, wm.Segmented}
 }
 
 func deserializeTree(wn *wireNode, rt *runtimeCore, owner *nodeState) *rtNode {
@@ -485,12 +457,12 @@ func deserializeTree(wn *wireNode, rt *runtimeCore, owner *nodeState) *rtNode {
 		return nil
 	}
 	st := &nodeState{rtHandle: uintptr(rt.rtHandle), stale: true, owner: owner}
-	st.handle = newNodeStateHandle(st)
+	st.handle = newHandle(st)
 	if wn.HasWin {
 		st.window = &windowState{first: wn.WinFirst, last: wn.WinLast, lanes: wn.WinLanes}
 	}
 	n := &rtNode{
-		ctrl:     toXtkCtrl(wn.Ctrl),
+		ctrl:     wn.Ctrl,
 		ty:       wn.Ty,
 		hasKey:   wn.HasKey,
 		key:      wn.Key,
@@ -502,7 +474,7 @@ func deserializeTree(wn *wireNode, rt *runtimeCore, owner *nodeState) *rtNode {
 	}
 	childOwner := owner
 	if wn.HasMemo {
-		n.memo = &memoTag{key: wn.MemoKey, rev: wn.MemoRev}
+		n.memo = &memoTag{key: wn.MemoKey}
 		childOwner = st
 	}
 	n.kids = deserializeKids(wn.Kids, rt, childOwner)

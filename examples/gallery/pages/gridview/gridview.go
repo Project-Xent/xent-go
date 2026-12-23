@@ -18,44 +18,52 @@ type State struct {
 
 func New() *State { return &State{sel: -1} }
 
-func (s *State) Update(msg xent.Msg) {
+func (s *State) Update(msg xent.Msg) xent.Cmd {
 	switch m := msg.(type) {
 	case selectMsg:
 		s.sel = int(m)
 	}
+	return nil
 }
 
-func gridCell(i int) xent.Child {
-	return xent.Column().Items(xent.FlexAlignCenter).Justify(xent.FlexJustifyCenter).Children(
-		xent.Text(strconv.Itoa(i)).Fontsize(20).Fontweight(xent.FontWeightSemiBold),
-		xent.Text(fmt.Sprintf("Item %d", i)).Fontsize(11),
-	)
+func gridCell(i int) xent.Element {
+	return xent.Column{AlignItems: xent.AlignCenter, Justify: xent.JustifyCenter, Children: xent.Elements{
+		xent.Text{Text: strconv.Itoa(i), FontSize: 20, FontWeight: xent.FontWeightSemiBold},
+		xent.Text{Text: fmt.Sprintf("Item %d", i), FontSize: 11},
+	}}
 }
 
-func gridHeader(group int) xent.Child {
-	return xent.Text(fmt.Sprintf("Group %d", group+1))
+func gridHeader(group int) xent.Element {
+	return xent.Text{Text: fmt.Sprintf("Group %d", group+1)}
 }
 
-func (s *State) View() xent.Child {
+func (s *State) View() xent.Element {
 	status := "Nothing selected yet."
 	if s.sel >= 0 {
 		status = fmt.Sprintf("Selected cell: %d", s.sel)
 	}
-	return xent.Column().Gap(20).Items(xent.FlexAlignStretch).Children(
+	return xent.Column{Gap: 20, AlignItems: xent.AlignStretch, Children: xent.Elements{
 		common.Header(
 			"GridView",
 			"The same virtualized items host wrapping cells across auto-fit columns. Arrow keys navigate in 2D; the selection ring is the WinUI accent border.",
 		),
 		common.Example(
 			"10,000 uniform cells; columns follow the width.",
-			xent.Column().Gap(12).Items(xent.FlexAlignStretch).Children(
-				xent.Gridview().H(420).Itemh(104).Itemw(152).Sel(s.sel).OnSelect(func(i int) xent.Msg { return selectMsg(i) }).Items(10_000, gridCell),
-				xent.Text(status).Fontsize(13),
-			),
+			xent.Column{Gap: 12, AlignItems: xent.AlignStretch, Children: xent.Elements{
+				xent.GridView{
+					Height: 420, ItemHeight: 104, ItemWidth: 152, SelectedIndex: s.sel,
+					OnSelect: func(i int) xent.Msg { return selectMsg(i) },
+					Count:    10_000, Item: gridCell,
+				},
+				xent.Text{Text: status, FontSize: 13},
+			}},
 		),
 		common.Example(
 			"Grouped: each group starts a new row under its header; headers stick while the group is in view.",
-			xent.Gridview().H(420).Itemh(104).Itemw(152).Sel(-1).Groups(gridGroups, gridHeader).Items(0, gridCell),
+			xent.GridView{
+				Height: 420, ItemHeight: 104, ItemWidth: 152, SelectedIndex: -1, Groups: gridGroups,
+				GroupHeader: gridHeader, Count: 0, Item: gridCell,
+			},
 		),
-	)
+	}}
 }
