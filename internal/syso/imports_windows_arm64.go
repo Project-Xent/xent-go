@@ -207,7 +207,6 @@ package syso
 //go:cgo_import_dynamic __imp__strdup _strdup "ucrtbase.dll"
 //go:cgo_import_dynamic __imp__stricmp _stricmp "ucrtbase.dll"
 //go:cgo_import_dynamic __imp__strnicmp _strnicmp "ucrtbase.dll"
-//go:cgo_import_dynamic __imp__timespec64_get _timespec64_get "ucrtbase.dll"
 //go:cgo_import_dynamic __imp__wcsicmp _wcsicmp "ucrtbase.dll"
 //go:cgo_import_dynamic __imp__wfopen _wfopen "ucrtbase.dll"
 //go:cgo_import_dynamic __imp_atan2f atan2f "ucrtbase.dll"
